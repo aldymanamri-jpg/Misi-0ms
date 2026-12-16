@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="720" height="1280"></canvas>
+<!-- ===================== KONFIGURASI EPISODE (juga dibaca sfx.py) ===================== -->
+<script id="cfg" type="application/json">
+{
+  "akun": "@ruangedit.video",
+  "episode": 4,
+  "judul": "Pause Tepat di Beat!",
+  "subjudul": "Stop saat beat TARGET pas di bawah playhead",
+  "cta": "Edit makin pas di beat? CapCut Pro → DM",
+  "percobaan": 10,
+  "frame_per_percobaan": 30,
+  "frame_beat": 15,
+  "kecepatan_gulir": [16, 22, 13, 26, 18, 30, 15, 24, 20, 28]
+}
+</script>
+<!-- ================================================================================== -->
+<script>
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const W = 720, H = 1280, FPS = 30;
+const CYCLE = CFG.frame_per_percobaan, LAND = CFG.frame_beat, DROPS = CFG.percobaan, TOTAL = CYCLE * DROPS;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+</script>
+<script src="../lib/cat.js"></script>
+<script src="../lib/room.js"></script>
+<script>
+const MX = 40, MY = 330, MW = 480, MH = 310;
+const PV = { x: MX, y: MY + 34, w: MW, h: 150 };          // pratinjau video
+const TL = { x: MX, y: PV.y + PV.h, w: MW, h: MH - 34 - 150 }; // timeline di monitor
+const PH = MX + MW / 2;                                     // playhead tetap di tengah
+const BEAT = 15;                                            // 120 BPM = beat tiap 15 frame
+
+// Palet klip; klip berganti tepat di beat target
+const CLIPS = [
+  ['#ff9a5a', '#ffd27a', '#7a3b6b'], ['#7cc6ff', '#d6f0ff', '#2f6b48'], ['#1b1650', '#3b2b7a', '#ff7be0'],
+  ['#ffd6e7', '#fff1d6', '#f2a65a'], ['#3b6e5a', '#9cc7a4', '#1b402a'], ['#4fb3ff', '#bfe7ff', '#1d5aa8'],
+  ['#2a0b3d', '#7a1d6b', '#ffd34d'], ['#ffb36b', '#ffe3a3', '#5f8f27'], ['#24345e', '#5c74a8', '#dfe9ff'],
+  ['#ffcf70', '#fff0c2', '#c47a2c'], ['#ff6b8b', '#ffc2d1', '#6b2a8a'],
+];
+const clipFor = (d, u) => CLIPS[(d + Math.floor((u + BEAT) / (2 * BEAT)) + CLIPS.length * 4) % CLIPS.length];
+
+function drawPreview(pal, c, flash) {
+  const { x, y, w, h } = PV;
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x + w * 0.7, y + 48, 22, 0, 7); ctx.fill();
+  ctx.fillStyle = pal[2];
+  ctx.beginPath(); ctx.moveTo(x, y + h);
+  for (let i = 0; i <= w; i += 10) ctx.lineTo(x + i, y + h - 40 - Math.sin(i / 60 + c * 0.05) * 18);
+  ctx.lineTo(x + w, y + h); ctx.fill();
+  // penari kecil (siluet) yang bergoyang mengikuti beat
+  const bob = Math.abs(Math.sin((c % BEAT) / BEAT * Math.PI)) * 8;
+  ctx.fillStyle = 'rgba(20,14,40,0.85)';
+  ctx.beginPath(); ctx.arc(x + 150, y + h - 92 + bob, 11, 0, 7); ctx.fill();
+  ctx.fillRect(x + 143, y + h - 80 + bob, 14, 30);
+  ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(20,14,40,0.85)';
+  ctx.beginPath(); ctx.moveTo(x + 145, y + h - 76 + bob); ctx.lineTo(x + 128, y + h - 96 + bob * 1.5);
+  ctx.moveTo(x + 155, y + h - 76 + bob); ctx.lineTo(x + 172, y + h - 96 + bob * 1.5); ctx.stroke(); ctx.lineCap = 'butt';
+  if (flash) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x, y, w, h); }
+}
+
+function drawTimelineZoom(d, c, speed) {
+  const { x, y, w, h } = TL;
+  ctx.fillStyle = '#0d0b1f'; ctx.fillRect(x, y, w, h);
+  const uAt = px => c + (px - PH) / speed;          // waktu lokal (frame) di posisi x
+  const xAt = u => PH + (u - c) * speed;
+  // penggaris
+  ctx.fillStyle = 'rgba(200,190,255,0.35)';
+  const u0 = Math.floor(uAt(x)), u1 = Math.ceil(uAt(x + w));
+  for (let u = u0; u <= u1; u++) { const px = xAt(u); ctx.fillRect(px, y + 2, 1, u % 5 === 0 ? 8 : 4); }
+  // track video: klip berganti tiap 2 beat, sambungannya tepat di beat target
+  const vy = y + 16, vh = 30;
+  for (let k = Math.floor((u0 + BEAT) / (2 * BEAT)) - 1; k <= Math.ceil((u1 + BEAT) / (2 * BEAT)); k++) {
+    const a = -BEAT + k * 2 * BEAT, b = a + 2 * BEAT, pal = clipFor(d, a);
+    const xa = xAt(a) + 2, xb = xAt(b) - 2;
+    if (xb < x || xa > x + w) continue;
+    const g = ctx.createLinearGradient(0, vy, 0, vy + vh); g.addColorStop(0, pal[0]); g.addColorStop(1, pal[2]);
+    rr(xa, vy, xb - xa, vh, 5); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  // track audio: gelombang dengan puncak di setiap beat
+  const ay = y + 54, ah = 44, mid = ay + ah / 2;
+  rr(x + 2, ay, w - 4, ah, 6); ctx.fillStyle = 'rgba(74,222,128,0.16)'; ctx.fill();
+  ctx.fillStyle = 'rgba(74,222,128,0.85)';
+  for (let px = x + 4; px < x + w - 4; px += 4) {
+    const u = uAt(px), ph = ((u % BEAT) + BEAT) % BEAT;
+    const amp = (0.18 + 0.82 * Math.exp(-ph / 2.2)) * (0.75 + 0.25 * Math.sin(u * 2.3) ** 2);
+    const hh = amp * (ah / 2 - 3); ctx.fillRect(px, mid - hh, 2.5, hh * 2);
+  }
+  // penanda beat
+  for (let k = Math.floor(u0 / BEAT); k <= Math.ceil(u1 / BEAT); k++) {
+    const u = k * BEAT, px = xAt(u), target = u === LAND;
+    if (px < x - 20 || px > x + w + 20) continue;
+    const s = target ? 10 : 5, my = y + 10;
+    ctx.fillStyle = target ? (c === LAND ? '#4ade80' : '#ffd34d') : 'rgba(255,211,77,0.45)';
+    ctx.beginPath(); ctx.moveTo(px, my - s); ctx.lineTo(px + s, my); ctx.lineTo(px, my + s); ctx.lineTo(px - s, my); ctx.fill();
+    if (target) {
+      ctx.fillRect(px - 1, my, 2, h - 10);
+      ctx.font = `800 10px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('TARGET', px + 13, my);
+    }
+  }
+  // playhead tetap
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(PH - 1.5, y, 3, h);
+  ctx.beginPath(); ctx.moveTo(PH - 8, y); ctx.lineTo(PH + 8, y); ctx.lineTo(PH, y + 9); ctx.fill();
+  // jarak ke target
+  const dx = xAt(LAND) - PH;
+  if (Math.abs(dx) > 4 && Math.abs(dx) < w / 2) {
+    ctx.strokeStyle = 'rgba(255,211,77,0.6)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(PH, y + h - 8); ctx.lineTo(PH + dx, y + h - 8); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function drawMonitor(d, c, speed) {
+  const perfect = c === LAND;
+  drawMonitorFrame(MX, MY, MW, MH, perfect ? 'rgba(74,222,128,0.35)' : 'rgba(122,92,255,0.2)');
+  ctx.save(); rr(MX, MY, MW, MH, 8); ctx.clip();
+  ctx.fillStyle = '#14112b'; ctx.fillRect(MX, MY, MW, 34);
+  [['#ff5f57', 0], ['#febc2e', 1], ['#28c840', 2]].forEach(([col, i]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(MX + 20 + i * 18, MY + 17, 5, 0, 7); ctx.fill(); });
+  ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#9b93c9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('beat_edit.mp4', MX + MW / 2, MY + 17);
+  ctx.textAlign = 'right'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = '#ffd34d';
+  ctx.fillText('♪ 120 BPM', MX + MW - 14, MY + 17);
+  ctx.save(); ctx.beginPath(); ctx.rect(PV.x, PV.y, PV.w, PV.h); ctx.clip();
+  drawPreview(clipFor(d, c), c, c === LAND || c === LAND + 1);
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(TL.x, TL.y, TL.w, TL.h); ctx.clip();
+  drawTimelineZoom(d, c, speed);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = MY; y < MY + MH; y += 4) ctx.fillRect(MX, y, MW, 1);
+  ctx.restore();
+  if (perfect) {
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(PH, TL.y + 10, 26, 0, 7); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(PH, TL.y + 10, 38, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; sparkle(PH + 150, PV.y + 30, 12); sparkle(PH - 170, PV.y + 110, 9); sparkle(PH + 120, TL.y + 90, 7);
+  }
+}
+
+function judge(ms) {
+  if (ms === 0) return ['SEMPURNA!', '#4ade80'];
+  if (Math.abs(ms) <= 67) return ['HAMPIR!', '#fde047'];
+  if (ms < 0) return ms < -300 ? ['TERLALU CEPAT', '#f87171'] : ['CEPAT', '#fb923c'];
+  return ms > 300 ? ['OFFBEAT', '#f87171'] : ['TELAT', '#fb923c'];
+}
+function drawPanel(f, d, ms) {
+  const [label, col] = judge(ms), perfect = ms === 0, close = Math.abs(ms) <= 67;
+  const px = 60, py = 780, pw = 600, ph = 150;
+  ctx.save(); ctx.shadowColor = perfect ? 'rgba(74,222,128,0.75)' : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = perfect ? 32 : 18;
+  rr(px, py, pw, ph, 20); const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, perfect ? 'rgba(12,60,36,0.97)' : 'rgba(30,24,62,0.96)'); pg.addColorStop(1, perfect ? 'rgba(6,34,20,0.97)' : 'rgba(12,10,30,0.96)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.restore();
+  rr(px, py, pw, ph, 20); ctx.lineWidth = perfect ? 4 : close ? 3 : 2;
+  ctx.strokeStyle = perfect ? '#4ade80' : close ? 'rgba(253,224,71,0.85)' : 'rgba(160,140,255,0.4)'; ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#b3acdd';
+  ctx.textAlign = 'left'; ctx.fillText(`BEAT ${d + 1}/${DROPS}`, px + 30, py + 30);
+  ctx.textAlign = 'right'; ctx.fillText(perfect ? 'PAS DI BEAT!' : `FRAME ${String(f + 1).padStart(3, '0')}/${TOTAL}`, px + pw - 30, py + 30);
+  ctx.font = `800 31px ${FONT}`; ctx.fillStyle = col;
+  ctx.textAlign = 'left'; ctx.fillText(label, px + 30, py + 70);
+  ctx.textAlign = 'right'; ctx.fillText(`${ms > 0 ? '+' : ''}${ms} ms`, px + pw - 30, py + 70);
+  const bx = px + 30, bw = pw - 60, by = py + 104;
+  const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+  g.addColorStop(0, '#ef4444'); g.addColorStop(0.3, '#fb923c'); g.addColorStop(0.43, '#fde047'); g.addColorStop(0.5, '#4ade80');
+  g.addColorStop(0.57, '#fde047'); g.addColorStop(0.7, '#fb923c'); g.addColorStop(1, '#ef4444');
+  rr(bx, by, bw, 10, 5); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(bx + bw / 2 - 1.5, by - 8, 3, 26);
+  const RANGE = 500, m = bx + bw / 2 + clamp(ms / RANGE, -1, 1) * bw / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6; rr(m - 4, by - 12, 8, 34, 4); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#8f88bd';
+  ctx.textAlign = 'left'; ctx.fillText(`-${RANGE}ms`, bx, by + 30);
+  ctx.textAlign = 'right'; ctx.fillText(`+${RANGE}ms`, bx + bw, by + 30);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#4ade80'; ctx.font = `700 13px ${FONT}`; ctx.fillText('0 ms', bx + bw / 2, by + 30);
+}
+
+function drawNotes(f) { // not musik melayang dari kucing
+  ctx.font = `800 26px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < 3; i++) {
+    const t = ((f + i * 10) % 30) / 30;
+    ctx.fillStyle = `rgba(255,211,77,${(1 - t) * 0.9})`;
+    ctx.fillText(i % 2 ? '♫' : '♪', CAT_X + 150 + Math.sin(t * 6 + i) * 14, DESK_Y - 200 - t * 70);
+  }
+}
+
+function render(f) {
+  const d = Math.floor(f / CYCLE), c = f % CYCLE, speed = CFG.kecepatan_gulir[d % CFG.kecepatan_gulir.length];
+  const ms = Math.round((c - LAND) * 1000 / FPS);
+  ctx.drawImage(bg, 0, 0);
+  drawMonitor(d, c, speed);
+  // kucing mengangguk mengikuti beat
+  const onBeat = (f % BEAT) < 3;
+  ctx.save(); ctx.translate(0, onBeat ? 5 : 0);
+  drawMascot(c === LAND ? 'smug' : onBeat ? 'smug' : 'watch', f, c === LAND ? '#4ade80' : null);
+  ctx.restore();
+  drawNotes(f);
+  drawHeader(CFG.episode, CFG.judul, CFG.subjudul);
+  drawPanel(f, d, ms);
+  drawTimeline(f);
+  drawCTA(CFG.cta, CFG.akun);
+}
+
+window.TOTAL = TOTAL;
+window.renderFrame = f => { render(f); return cv.toDataURL('image/png'); };
+render(Number(new URLSearchParams(location.search).get('f') || 0));
+</script>
+</body></html>

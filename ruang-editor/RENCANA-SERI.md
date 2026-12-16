@@ -16,7 +16,7 @@ sekaligus mempromosikan CapCut Pro. Maskot tetap: kucing oranye pixel art.
 | 1 | Pause di Frame Kode Promo! | Kode palsu berputar, kode asli muncul 1 frame (3x) | Screenshot kode → DM = diskon |
 | 2 | Pause di Harga Termurah! | Harga berputar, harga promo muncul sekejap | Harga yang kamu dapat = harga kamu hari ini |
 | 3 | Pause Sebelum Kena Watermark! | Stempel WATERMARK melaju ke video, pause tepat saat menyentuh (10 percobaan) | Pro = tanpa watermark |
-| 4 | Pause Tepat di Beat! | Playhead menyentuh penanda beat | Auto beat sync di Pro |
+| 4 | Pause Tepat di Beat! | Timeline bergulir di bawah playhead tetap, pause saat beat TARGET pas di playhead (10 percobaan, kecepatan berbeda) | Edit makin pas di beat |
 | 5 | Pause Saat Gembok Terbuka! | Gembok efek premium retak lalu pecah | Semua efek Pro terbuka |
 | 6 | Pause Sebelum Kopinya Tumpah! | Kucing menyenggol kopi ke laptop | Cloud backup Pro |
 | 7 | Pause Sebelum Render Gagal! | Progress bar render vs. listrik padam | Export cepat & aman |
@@ -50,8 +50,14 @@ sekaligus mempromosikan CapCut Pro. Maskot tetap: kucing oranye pixel art.
 > Nggak mau ribet? CapCut Pro = export tanpa watermark. DM aja 😼
 > #capcut #capcutpro #editvideo #tantangan #ruangeditor
 
+## Caption Episode 4
+> Editor sejati pasti bisa pause PAS di beat 🎧
+> Tunggu beat TARGET lewat di bawah playhead, dengerin clap-nya, PAUSE! 10 kesempatan, makin lama makin cepat 😼
+> Komen skor terbaikmu (0 ms = editor dewa).
+> #capcut #capcutpro #editvideo #beatsync #tantangan #ruangeditor
+
 ## Membuat episode baru
-1. Salin folder episode terakhir (mis. `ep02-harga-termurah`) → `ep03-...`, lalu ubah bagian KONFIGURASI EPISODE di `scene.html`.
+1. Salin folder episode terakhir (mis. `ep04-beat`) → `ep05-...`, lalu ubah bagian KONFIGURASI EPISODE di `scene.html`.
    Ruangan, judul, timeline, CTA, dan maskot ada di `lib/room.js` dan `lib/cat.js`, jadi tampilan seri tetap konsisten.
 2. Pratinjau: buka `scene.html?f=97` di browser (angka = nomor frame).
 3. Render:
