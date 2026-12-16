@@ -8,8 +8,9 @@ jadi tidak perlu dijelaskan ulang oleh pemilik channel.
 ## 1. Branding
 
 - **Nama channel:** Sok Tahu
-- **Maskot:** sepotong **tahu** pakai **kacamata**, gayanya sombong/songong ("sok tahu banget sih lo").
-  Dia yang jadi narator.
+- **Maskot:** sepotong **tahu goreng** kotak warna oranye keemasan, pakai **kacamata hitam**, alis naik, senyum lebar songong,
+  dengan aksen garis kuning "tring!" di kepala. Gambar: [`maskot/maskot-utama.png`](maskot/maskot-utama.png).
+  Dia yang jadi narator ("sok tahu banget sih lo").
 - **Bahasa narator:** pakai **logat Betawi** sebagai gaya bicara saja — bukan untuk meledek orang Betawi. Ngegas, ceplas-ceplos, sok yakin, tapi lucu dan nggak jahat.
   Pakai *gue/lo* (atau *aye/ente* untuk momen lebay), *kagak, emang, kenape, ape, aje, mah, dah, noh, kudu, gimane,
   nyang, sono, bener dah, ye kan, buset, ampun dah, kate siape*.
