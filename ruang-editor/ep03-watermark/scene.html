@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="720" height="1280"></canvas>
+<!-- ===================== KONFIGURASI EPISODE (juga dibaca sfx.py) ===================== -->
+<script id="cfg" type="application/json">
+{
+  "akun": "@ruangedit.video",
+  "episode": 3,
+  "judul": "Pause Sebelum Kena Watermark!",
+  "subjudul": "Stop tepat saat stempel menyentuh video",
+  "cta": "Bebas watermark? Pakai CapCut Pro → DM",
+  "teks_stempel": "WATERMARK",
+  "percobaan": 10,
+  "frame_per_percobaan": 30,
+  "frame_sentuh": 15
+}
+</script>
+<!-- ================================================================================== -->
+<script>
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const W = 720, H = 1280, FPS = 30;
+const CYCLE = CFG.frame_per_percobaan, LAND = CFG.frame_sentuh, DROPS = CFG.percobaan, TOTAL = CYCLE * DROPS;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+</script>
+<script src="../lib/cat.js"></script>
+<script src="../lib/room.js"></script>
+<script>
+const MX = 40, MY = 330, MW = 480, MH = 310;          // monitor
+const VX = MX, VY = MY + 34, VW = MW, VH = MH - 34;   // area video di layar
+const SCX = VX + VW / 2, SCY = VY + VH / 2;          // pusat stempel
+
+// ---------- Klip mini yang berbeda tiap percobaan ----------
+const CLIPS = [
+  { nama: 'sunset_pantai.mp4', sky: ['#ff9a5a', '#ffd27a'], sun: '#fff2b0', h1: '#7a3b6b', h2: '#4a2457', sea: '#5b3a7a' },
+  { nama: 'gunung_pagi.mp4', sky: ['#7cc6ff', '#d6f0ff'], sun: '#fff7c2', h1: '#4f9d69', h2: '#2f6b48' },
+  { nama: 'kota_malam.mp4', sky: ['#1b1650', '#3b2b7a'], sun: '#f5f0ff', city: true },
+  { nama: 'vlog_kucing.mp4', sky: ['#ffd6e7', '#fff1d6'], sun: '#ffffff', h1: '#f2a65a', h2: '#c8743a', cat: true },
+  { nama: 'hutan_hujan.mp4', sky: ['#3b6e5a', '#9cc7a4'], sun: '#e8ffe8', h1: '#2c5e3f', h2: '#1b402a', rain: true },
+  { nama: 'laut_biru.mp4', sky: ['#4fb3ff', '#bfe7ff'], sun: '#fffbd1', h1: '#2a7bd1', h2: '#1d5aa8', sea: '#1d6fd1' },
+  { nama: 'konser_neon.mp4', sky: ['#2a0b3d', '#7a1d6b'], sun: '#ff7be0', city: true },
+  { nama: 'sawah_sore.mp4', sky: ['#ffb36b', '#ffe3a3'], sun: '#fff', h1: '#8fbf3f', h2: '#5f8f27' },
+  { nama: 'salju_malam.mp4', sky: ['#24345e', '#5c74a8'], sun: '#eef4ff', h1: '#dfe9ff', h2: '#b9c9ee', snow: true },
+  { nama: 'gurun_siang.mp4', sky: ['#ffcf70', '#fff0c2'], sun: '#ffffff', h1: '#e6a04a', h2: '#c47a2c' },
+];
+
+function drawClip(d, c) {
+  const k = CLIPS[d % CLIPS.length], t = c / CYCLE;
+  const g = ctx.createLinearGradient(0, VY, 0, VY + VH);
+  g.addColorStop(0, k.sky[0]); g.addColorStop(1, k.sky[1]);
+  ctx.fillStyle = g; ctx.fillRect(VX, VY, VW, VH);
+  ctx.fillStyle = k.sun; ctx.beginPath(); ctx.arc(VX + VW * 0.72, VY + 80 + t * 6, 30, 0, 7); ctx.fill();
+  if (k.city) {
+    const r = rng(d * 13 + 1);
+    for (let x = VX; x < VX + VW; x += 34) {
+      const h = 60 + r() * 120; ctx.fillStyle = '#120a2a'; ctx.fillRect(x, VY + VH - h, 30, h);
+      ctx.fillStyle = k.sun; for (let y = VY + VH - h + 10; y < VY + VH - 8; y += 16) for (let wx = 5; wx < 26; wx += 10) if (r() > 0.45) ctx.fillRect(x + wx, y, 5, 6);
+    }
+  } else {
+    ctx.fillStyle = k.h1; ctx.beginPath(); ctx.moveTo(VX, VY + VH);
+    for (let x = 0; x <= VW; x += 10) ctx.lineTo(VX + x, VY + VH - 90 - Math.sin(x / 70 + d) * 30);
+    ctx.lineTo(VX + VW, VY + VH); ctx.fill();
+    ctx.fillStyle = k.h2; ctx.beginPath(); ctx.moveTo(VX, VY + VH);
+    for (let x = 0; x <= VW; x += 10) ctx.lineTo(VX + x, VY + VH - 45 - Math.sin(x / 50 + d * 2) * 18);
+    ctx.lineTo(VX + VW, VY + VH); ctx.fill();
+    if (k.sea) { ctx.fillStyle = k.sea; ctx.globalAlpha = 0.8; ctx.fillRect(VX, VY + VH - 40, VW, 40); ctx.globalAlpha = 1; }
+  }
+  if (k.cat) { // kucing kecil di klip vlog
+    ctx.fillStyle = '#f2a65a'; ctx.beginPath(); ctx.ellipse(VX + 150, VY + VH - 70, 34, 26, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(VX + 120, VY + VH - 100, 22, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(VX + 102, VY + VH - 112); ctx.lineTo(VX + 106, VY + VH - 134); ctx.lineTo(VX + 118, VY + VH - 118); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(VX + 124, VY + VH - 120); ctx.lineTo(VX + 136, VY + VH - 134); ctx.lineTo(VX + 140, VY + VH - 112); ctx.fill();
+    ctx.fillStyle = '#1a1530'; ctx.fillRect(VX + 111, VY + VH - 104, 4, 5); ctx.fillRect(VX + 126, VY + VH - 104, 4, 5);
+  }
+  if (k.rain || k.snow) {
+    const r = rng(d * 7 + 3);
+    ctx.fillStyle = k.snow ? 'rgba(255,255,255,0.9)' : 'rgba(220,240,255,0.6)';
+    for (let i = 0; i < 40; i++) {
+      const x = VX + r() * VW, y = VY + ((r() * VH + c * (k.snow ? 3 : 14)) % VH);
+      if (k.snow) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); } else ctx.fillRect(x, y, 2, 12);
+    }
+  }
+  // kontrol pemutar
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(VX, VY + VH - 22, VW, 22);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(VX + 40, VY + VH - 12, VW - 60, 3);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(VX + 40, VY + VH - 12, (VW - 60) * t, 3);
+  ctx.beginPath(); ctx.moveTo(VX + 16, VY + VH - 17); ctx.lineTo(VX + 26, VY + VH - 11); ctx.lineTo(VX + 16, VY + VH - 5); ctx.fill();
+}
+
+// ---------- Stempel ----------
+const SW = 300, SH = 112;
+function stampFace(s, alpha) {
+  // muka stempel karet
+  ctx.save(); ctx.translate(SCX, SCY); ctx.scale(s, s); ctx.globalAlpha = alpha;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 40 * s; ctx.shadowOffsetY = 18 * s;
+  rr(-SW / 2 - 16, -SH / 2 - 16, SW + 32, SH + 32, 20); ctx.fillStyle = '#7a4a2c'; ctx.fill(); ctx.restore();
+  rr(-SW / 2 - 16, -SH / 2 - 16, SW + 32, SH + 32, 20); ctx.lineWidth = 4; ctx.strokeStyle = '#a8693f'; ctx.stroke();
+  rr(-SW / 2, -SH / 2, SW, SH, 10); ctx.fillStyle = '#e0244f'; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = '#7d0c2b'; rr(-SW / 2 + 10, -SH / 2 + 10, SW - 20, SH - 20, 6); ctx.stroke();
+  ctx.font = `900 40px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5c0820';
+  ctx.fillText(CFG.teks_stempel, 0, 3);
+  ctx.restore();
+}
+const ink = document.createElement('canvas'); ink.width = 460; ink.height = 260;
+const ig = ink.getContext('2d'); let inkDrop = -1;
+function inkMark(d) {
+  // bekas cap di video (digambar di kanvas terpisah supaya efek tinta tidak rata tidak menghapus video)
+  if (inkDrop !== d) {
+    inkDrop = d; ig.clearRect(0, 0, ink.width, ink.height);
+    ig.save(); ig.translate(ink.width / 2, ink.height / 2); ig.rotate(-0.08);
+    ig.lineWidth = 7; ig.strokeStyle = '#e11d48'; ig.beginPath(); ig.roundRect(-SW / 2 + 10, -SH / 2 + 10, SW - 20, SH - 20, 6); ig.stroke();
+    ig.font = `900 40px ${FONT}`; ig.textAlign = 'center'; ig.textBaseline = 'middle'; ig.fillStyle = '#e11d48';
+    ig.fillText(CFG.teks_stempel, 0, 3);
+    ig.globalCompositeOperation = 'destination-out';
+    const r = rng(900 + d);
+    for (let i = 0; i < 70; i++) { ig.beginPath(); ig.arc(-SW / 2 + r() * SW, -SH / 2 + r() * SH, 1 + r() * 3.5, 0, 7); ig.fill(); }
+    ig.restore(); ig.globalCompositeOperation = 'source-over';
+    ig.fillStyle = '#e11d48';
+    const r2 = rng(400 + d);
+    for (let i = 0; i < 12; i++) { ig.beginPath(); ig.arc(ink.width / 2 + (r2() - .5) * 400, ink.height / 2 + (r2() - .5) * 220, 1.5 + r2() * 4, 0, 7); ig.fill(); }
+  }
+  ctx.globalAlpha = 0.85; ctx.drawImage(ink, SCX - ink.width / 2, SCY - ink.height / 2); ctx.globalAlpha = 1;
+}
+
+// ---------- Monitor ----------
+function drawMonitor(d, c) {
+  const shake = c > LAND && c <= LAND + 3 ? (c % 2 ? 5 : -5) : 0;
+  ctx.save(); ctx.translate(shake, c > LAND && c <= LAND + 3 ? 2 : 0);
+  drawMonitorFrame(MX, MY, MW, MH, c === LAND ? 'rgba(74,222,128,0.35)' : c > LAND ? 'rgba(225,29,72,0.25)' : 'rgba(122,92,255,0.18)');
+  ctx.save(); rr(MX, MY, MW, MH, 8); ctx.clip();
+  ctx.fillStyle = '#14112b'; ctx.fillRect(MX, MY, MW, 34);
+  [['#ff5f57', 0], ['#febc2e', 1], ['#28c840', 2]].forEach(([col, i]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(MX + 20 + i * 18, MY + 17, 5, 0, 7); ctx.fill(); });
+  ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#9b93c9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(CLIPS[d % CLIPS.length].nama, MX + MW / 2, MY + 17);
+  ctx.textAlign = 'right'; ctx.fillStyle = c > LAND ? '#f87171' : '#4ade80'; ctx.font = `700 12px ${FONT}`;
+  ctx.fillText(c > LAND ? '● KENA WATERMARK' : '● EXPORT…', MX + MW - 14, MY + 17);
+  ctx.save(); ctx.beginPath(); ctx.rect(VX, VY, VW, VH); ctx.clip();
+  drawClip(d, c);
+  // bayangan stempel yang mendekat
+  if (c < LAND) {
+    const t = clamp(c / LAND, 0, 1);
+    const sh = ctx.createRadialGradient(SCX, SCY, 20, SCX, SCY, 260);
+    sh.addColorStop(0, `rgba(0,0,0,${0.55 * t * t})`); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.fillRect(VX, VY, VW, VH);
+  }
+  if (c > LAND) inkMark(d);
+  // stempel
+  if (c <= LAND) { const t = c / LAND; stampFace(lerp(0.22, 1, t * t), clamp(0.35 + t, 0, 1)); }
+  else if (c <= LAND + 4) stampFace(1.03, 1);
+  else { const t = (c - LAND - 4) / (CYCLE - LAND - 5); stampFace(lerp(1, 0.2, Math.sqrt(clamp(t, 0, 1))), clamp(1 - t * 1.1, 0, 1)); }
+  // garis "zoom" saat mendekat
+  if (c > 2 && c < LAND) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.2, r1 = 170 + (c % 3) * 12; ctx.beginPath(); ctx.moveTo(SCX + Math.cos(a) * r1, SCY + Math.sin(a) * r1 * 0.6); ctx.lineTo(SCX + Math.cos(a) * (r1 + 60), SCY + Math.sin(a) * (r1 + 60) * 0.6); ctx.stroke(); }
+  }
+  // kilatan benturan
+  if (c === LAND + 1) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(VX, VY, VW, VH); }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,0.1)'; for (let y = MY; y < MY + MH; y += 4) ctx.fillRect(MX, y, MW, 1);
+  ctx.restore();
+  // efek SEMPURNA
+  if (c === LAND) {
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 5; rr(SCX - SW / 2 - 30, SCY - SH / 2 - 30, SW + 60, SH + 60, 26); ctx.stroke();
+    ctx.lineWidth = 2; rr(SCX - SW / 2 - 44, SCY - SH / 2 - 44, SW + 88, SH + 88, 32); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; sparkle(SCX + 180, SCY - 90, 14); sparkle(SCX - 190, SCY + 80, 10); sparkle(SCX - 170, SCY - 95, 8);
+  }
+  ctx.restore();
+}
+
+// ---------- Panel skor ----------
+function judge(ms) {
+  if (ms === 0) return ['SEMPURNA!', '#4ade80'];
+  if (Math.abs(ms) <= 67) return ['HAMPIR!', '#fde047'];
+  if (ms < 0) return ms < -300 ? ['TERLALU CEPAT', '#f87171'] : ['CEPAT', '#fb923c'];
+  return ms > 300 ? ['KENA WATERMARK', '#f87171'] : ['TELAT', '#fb923c'];
+}
+function drawPanel(f, d, ms) {
+  const [label, col] = judge(ms), perfect = ms === 0, close = Math.abs(ms) <= 67;
+  const px = 60, py = 780, pw = 600, ph = 150;
+  ctx.save(); ctx.shadowColor = perfect ? 'rgba(74,222,128,0.75)' : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = perfect ? 32 : 18;
+  rr(px, py, pw, ph, 20); const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, perfect ? 'rgba(12,60,36,0.97)' : 'rgba(30,24,62,0.96)'); pg.addColorStop(1, perfect ? 'rgba(6,34,20,0.97)' : 'rgba(12,10,30,0.96)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.restore();
+  rr(px, py, pw, ph, 20); ctx.lineWidth = perfect ? 4 : close ? 3 : 2;
+  ctx.strokeStyle = perfect ? '#4ade80' : close ? 'rgba(253,224,71,0.85)' : 'rgba(160,140,255,0.4)'; ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#b3acdd';
+  ctx.textAlign = 'left'; ctx.fillText(`STEMPEL ${d + 1}/${DROPS}`, px + 30, py + 30);
+  ctx.textAlign = 'right'; ctx.fillText(perfect ? 'VIDEOMU SELAMAT!' : `FRAME ${String(f + 1).padStart(3, '0')}/${TOTAL}`, px + pw - 30, py + 30);
+  ctx.font = `800 31px ${FONT}`; ctx.fillStyle = col;
+  ctx.textAlign = 'left'; ctx.fillText(label, px + 30, py + 70);
+  ctx.textAlign = 'right'; ctx.fillText(`${ms > 0 ? '+' : ''}${ms} ms`, px + pw - 30, py + 70);
+  const bx = px + 30, bw = pw - 60, by = py + 104;
+  const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+  g.addColorStop(0, '#ef4444'); g.addColorStop(0.3, '#fb923c'); g.addColorStop(0.43, '#fde047'); g.addColorStop(0.5, '#4ade80');
+  g.addColorStop(0.57, '#fde047'); g.addColorStop(0.7, '#fb923c'); g.addColorStop(1, '#ef4444');
+  rr(bx, by, bw, 10, 5); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(bx + bw / 2 - 1.5, by - 8, 3, 26);
+  const RANGE = 500, m = bx + bw / 2 + clamp(ms / RANGE, -1, 1) * bw / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6; rr(m - 4, by - 12, 8, 34, 4); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#8f88bd';
+  ctx.textAlign = 'left'; ctx.fillText(`-${RANGE}ms`, bx, by + 30);
+  ctx.textAlign = 'right'; ctx.fillText(`+${RANGE}ms`, bx + bw, by + 30);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#4ade80'; ctx.font = `700 13px ${FONT}`; ctx.fillText('0 ms', bx + bw / 2, by + 30);
+}
+
+function render(f) {
+  const d = Math.floor(f / CYCLE), c = f % CYCLE;
+  const ms = Math.round((c - LAND) * 1000 / FPS);
+  ctx.drawImage(bg, 0, 0);
+  drawMonitor(d, c);
+  if (c > LAND && c <= LAND + 8) drawMascot('shock', f, '#f87171');
+  else if (c === LAND) drawMascot('smug', f, null);
+  else drawMascot('watch', f, null);
+  drawHeader(CFG.episode, CFG.judul, CFG.subjudul);
+  drawPanel(f, d, ms);
+  drawTimeline(f);
+  drawCTA(CFG.cta, CFG.akun);
+}
+
+window.TOTAL = TOTAL;
+window.renderFrame = f => { render(f); return cv.toDataURL('image/png'); };
+render(Number(new URLSearchParams(location.search).get('f') || 0));
+</script>
+</body></html>

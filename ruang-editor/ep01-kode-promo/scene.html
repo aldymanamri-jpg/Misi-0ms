@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="720" height="1280"></canvas>
+<script>
+// ===================== KONFIGURASI EPISODE =====================
+const AKUN = '@ruangedit.video';
+const EPISODE = 1;
+const KODE_ASLI = 'RUANGPRO';               // kode promo yang asli
+const FRAME_ASLI = [97, 188, 271];          // kode asli hanya muncul di frame-frame ini (masing-masing 1 frame)
+const JUDUL = 'Pause di Frame Kode Promo!';
+const SUBJUDUL = 'Kode asli cuma muncul 1 frame (0,03 detik)';
+const CTA = 'Dapat? Screenshot → DM untuk diskon CapCut Pro';
+// ===============================================================
+const W = 720, H = 1280, FPS = 30, TOTAL = 300, HOLD = 2; // kode palsu berganti tiap 2 frame
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+</script>
+<script src="../lib/cat.js"></script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const FONT = 'Inter, "DejaVu Sans", sans-serif', MONO = '"JetBrains Mono", "DejaVu Sans Mono", monospace';
+const CAT_X = 505, DESK_Y = 700;
+
+// ---------- Kode palsu: kebanyakan mirip kode asli supaya menjebak ----------
+function makeDecoys(real, n) {
+  const r = rng(42), out = [];
+  const look = { O: '0', I: '1', A: '4', E: '3', S: '5', G: '6', B: '8', R: 'P', P: 'R', U: 'V', N: 'M' };
+  const other = ['EDITPRO', 'CAPPRO25', 'PROMO50', 'GRATIS', 'HEMAT30', 'EDITYUK', 'PROEDIT', 'DISKON', 'XPRO99', 'KLIPPRO'];
+  while (out.length < n) {
+    let c = real.split(''), k = r();
+    if (k < 0.35) { const i = Math.floor(r() * c.length); if (look[c[i]]) c[i] = look[c[i]]; else c[i] = 'ABDEKLMPRSTUXZ'[Math.floor(r() * 14)]; }
+    else if (k < 0.55) { const i = Math.floor(r() * (c.length - 1)); [c[i], c[i + 1]] = [c[i + 1], c[i]]; }
+    else if (k < 0.7) { const i = Math.floor(r() * c.length); c.splice(i, 1); }
+    else if (k < 0.8) { const i = Math.floor(r() * c.length); c.splice(i, 0, c[i]); }
+    else c = other[Math.floor(r() * other.length)].split('');
+    const s = c.join('');
+    if (s !== real && s !== out[out.length - 1]) out.push(s);
+  }
+  return out;
+}
+const decoys = makeDecoys(KODE_ASLI, TOTAL);
+const isReal = f => FRAME_ASLI.includes(f);
+const codeAt = f => isReal(f) ? KODE_ASLI : decoys[Math.floor(f / HOLD) % decoys.length];
+
+// ---------- Latar: ruang editor malam ----------
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+(function () {
+  const g = bg.getContext('2d');
+  let gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#120c2a'); gr.addColorStop(0.55, '#1c1442'); gr.addColorStop(1, '#0a0718');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // panel akustik di dinding
+  for (let y = 250; y < 640; y += 62) for (let x = 14; x < W; x += 62) {
+    g.fillStyle = ((x + y) / 62) % 2 < 1 ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.02)';
+    g.beginPath(); g.roundRect(x, y, 54, 54, 6); g.fill();
+  }
+  // lampu LED neon di dinding
+  const neon = g.createLinearGradient(0, 0, W, 0);
+  neon.addColorStop(0, '#ff4fd8'); neon.addColorStop(0.5, '#7a5cff'); neon.addColorStop(1, '#22d3ee');
+  g.save(); g.shadowColor = '#a855f7'; g.shadowBlur = 30; g.fillStyle = neon; g.fillRect(0, 238, W, 5); g.restore();
+  // meja
+  gr = g.createLinearGradient(0, DESK_Y, 0, DESK_Y + 30);
+  gr.addColorStop(0, '#3a2f5c'); gr.addColorStop(1, '#221a3d');
+  g.fillStyle = gr; g.fillRect(0, DESK_Y, W, 30);
+  g.fillStyle = '#5b4c8a'; g.fillRect(0, DESK_Y, W, 3);
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, DESK_Y + 30, W, 14);
+  // tanaman kecil di kiri
+  g.fillStyle = '#6b4a8a'; g.beginPath(); g.roundRect(24, DESK_Y - 52, 40, 52, 6); g.fill();
+  g.fillStyle = '#3fbf7f';
+  for (const [x, y, a] of [[44, DESK_Y - 70, -0.5], [36, DESK_Y - 62, -1.1], [52, DESK_Y - 64, 0.5], [44, DESK_Y - 82, 0]]) {
+    g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 7, 20, 0, 0, 7); g.fill(); g.restore();
+  }
+  // kaki monitor
+  g.fillStyle = '#2b2448'; g.fillRect(262, 640, 36, 52); g.beginPath(); g.roundRect(210, 688, 140, 12, 5); g.fill();
+  // keyboard
+  g.fillStyle = '#2b2448'; g.beginPath(); g.roundRect(150, DESK_Y + 6, 260, 16, 5); g.fill();
+  g.fillStyle = 'rgba(160,140,255,0.35)';
+  for (let i = 0; i < 18; i++) g.fillRect(160 + i * 14, DESK_Y + 10, 10, 3);
+  // vinyet
+  const vg = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 900);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+})();
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+// ---------- Monitor dengan "mesin slot" kode ----------
+function drawMonitor(f) {
+  const real = isReal(f);
+  const mx = 40, my = 330, mw = 480, mh = 310;
+  // cahaya monitor ke dinding
+  const glow = ctx.createRadialGradient(mx + mw / 2, my + mh / 2, 50, mx + mw / 2, my + mh / 2, 380);
+  glow.addColorStop(0, real ? 'rgba(74,222,128,0.35)' : 'rgba(122,92,255,0.18)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 150, W, 700);
+  // bingkai
+  rr(mx - 12, my - 12, mw + 24, mh + 24, 18); ctx.fillStyle = '#0c0a1a'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#3b3366'; ctx.stroke();
+  // layar
+  ctx.save(); rr(mx, my, mw, mh, 8); ctx.clip();
+  const sg = ctx.createLinearGradient(0, my, 0, my + mh);
+  if (real) { sg.addColorStop(0, '#0f3d2a'); sg.addColorStop(1, '#06281a'); }
+  else { sg.addColorStop(0, '#191536'); sg.addColorStop(1, '#0e0b22'); }
+  ctx.fillStyle = sg; ctx.fillRect(mx, my, mw, mh);
+  // bar atas ala aplikasi editor (generik)
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(mx, my, mw, 34);
+  for (const [i, c] of [[0, '#ff5f57'], [1, '#febc2e'], [2, '#28c840']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx + 20 + i * 18, my + 17, 5, 0, 7); ctx.fill(); }
+  ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#9b93c9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('kode_promo.mp4', mx + mw / 2, my + 17);
+  // garis reel
+  const cy = my + 34 + (mh - 34) / 2;
+  ctx.fillStyle = real ? 'rgba(74,222,128,0.18)' : 'rgba(122,92,255,0.14)';
+  ctx.fillRect(mx, cy - 48, mw, 96);
+  ctx.strokeStyle = real ? '#4ade80' : 'rgba(160,140,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx, cy - 48); ctx.lineTo(mx + mw, cy - 48); ctx.moveTo(mx, cy + 48); ctx.lineTo(mx + mw, cy + 48); ctx.stroke();
+  // kode sebelum/sesudah (samar) + gerak gulir
+  const sub = (f % HOLD) / HOLD, off = real ? 0 : sub * 18;
+  ctx.font = `700 34px ${MONO}`; ctx.fillStyle = 'rgba(200,190,255,0.22)';
+  ctx.fillText(codeAt(Math.max(0, f - HOLD)), mx + mw / 2, cy - 92 + off);
+  ctx.fillText(codeAt(f + HOLD), mx + mw / 2, cy + 92 + off);
+  // kode utama
+  ctx.font = `800 ${real ? 66 : 60}px ${MONO}`;
+  if (real) { ctx.save(); ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 30; ctx.fillStyle = '#eafff2'; ctx.fillText(KODE_ASLI, mx + mw / 2, cy + 2); ctx.restore(); }
+  else { ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.92; ctx.fillText(codeAt(f), mx + mw / 2, cy + 2 + off * 0.4); ctx.globalAlpha = 1; }
+  // garis scan
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let y = my; y < my + mh; y += 4) ctx.fillRect(mx, y, mw, 1);
+  ctx.restore();
+  // lampu indikator monitor
+  ctx.fillStyle = real ? '#4ade80' : '#7a5cff'; ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh + 6, 3, 0, 7); ctx.fill();
+  // kilau di frame asli
+  if (real) {
+    ctx.fillStyle = '#ffffff';
+    for (const [x, y, s] of [[mx + 70, my + 90, 14], [mx + mw - 60, my + 250, 11], [mx + mw - 90, my + 80, 8], [mx + 100, my + 260, 7]]) {
+      ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * .3, y - s * .3); ctx.lineTo(x + s, y); ctx.lineTo(x + s * .3, y + s * .3);
+      ctx.lineTo(x, y + s); ctx.lineTo(x - s * .3, y + s * .3); ctx.lineTo(x - s, y); ctx.lineTo(x - s * .3, y - s * .3); ctx.fill();
+    }
+  }
+}
+
+// ---------- Panel status & timeline ----------
+function drawUI(f) {
+  const real = isReal(f);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // lencana seri
+  ctx.font = `800 17px ${FONT}`;
+  const badge = `TANTANGAN 0 ms  •  #${EPISODE}`, bw = ctx.measureText(badge).width + 36;
+  rr(W / 2 - bw / 2, 70, bw, 34, 17);
+  const bgr = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0); bgr.addColorStop(0, '#ff4fd8'); bgr.addColorStop(1, '#7a5cff');
+  ctx.fillStyle = bgr; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(badge, W / 2, 88);
+  // judul
+  ctx.font = `800 40px ${FONT}`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.strokeText(JUDUL, W / 2, 150); ctx.fillStyle = '#fff'; ctx.fillText(JUDUL, W / 2, 150);
+  ctx.font = `700 20px ${FONT}`; ctx.fillStyle = '#ffd34d'; ctx.fillText(SUBJUDUL, W / 2, 196);
+
+  // panel status
+  const px = 60, py = 780, pw = 600, ph = 150;
+  ctx.save(); ctx.shadowColor = real ? 'rgba(74,222,128,0.8)' : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = real ? 34 : 18;
+  rr(px, py, pw, ph, 20); const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, real ? 'rgba(12,60,36,0.97)' : 'rgba(30,24,62,0.96)'); pg.addColorStop(1, real ? 'rgba(6,34,20,0.97)' : 'rgba(12,10,30,0.96)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.restore();
+  rr(px, py, pw, ph, 20); ctx.lineWidth = real ? 4 : 2; ctx.strokeStyle = real ? '#4ade80' : 'rgba(160,140,255,0.4)'; ctx.stroke();
+
+  ctx.textAlign = 'left'; ctx.font = `700 15px ${FONT}`; ctx.fillStyle = real ? '#a7f3c4' : '#a59fd0';
+  ctx.fillText(`FRAME ${String(f + 1).padStart(3, '0')}/${TOTAL}`, px + 30, py + 32);
+  ctx.textAlign = 'right'; ctx.fillText(real ? 'KODE TERKUNCI' : 'KODE BERPUTAR…', px + pw - 30, py + 32);
+  // ikon + label
+  const ix = px + 52, iy = py + 88;
+  ctx.beginPath(); ctx.arc(ix, iy, 24, 0, 7); ctx.fillStyle = real ? '#4ade80' : '#f87171'; ctx.fill();
+  ctx.strokeStyle = '#0b0a1a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath();
+  if (real) { ctx.moveTo(ix - 10, iy + 1); ctx.lineTo(ix - 3, iy + 8); ctx.lineTo(ix + 11, iy - 8); }
+  else { ctx.moveTo(ix - 8, iy - 8); ctx.lineTo(ix + 8, iy + 8); ctx.moveTo(ix + 8, iy - 8); ctx.lineTo(ix - 8, iy + 8); }
+  ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.textAlign = 'left';
+  ctx.font = `800 30px ${FONT}`; ctx.fillStyle = real ? '#4ade80' : '#f87171';
+  ctx.fillText(real ? 'KODE ASLI! SCREENSHOT!' : 'KODE PALSU', px + 92, py + 78);
+  ctx.font = `600 17px ${FONT}`; ctx.fillStyle = real ? '#d1fae5' : '#c4bfe6';
+  ctx.fillText(real ? 'Kamu berhasil pause di frame yang tepat' : 'Coba lagi, pause di frame yang tepat', px + 92, py + 110);
+
+  // timeline ala editor video (generik)
+  const tx = 60, ty = 968, tw = 600;
+  rr(tx, ty, tw, 92, 12); ctx.fillStyle = 'rgba(12,10,28,0.9)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(160,140,255,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // penggaris
+  ctx.fillStyle = 'rgba(200,190,255,0.35)'; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center';
+  for (let s = 0; s <= 10; s++) { const x = tx + 16 + s / 10 * (tw - 32); ctx.fillRect(x, ty + 8, 1, 8); if (s % 2 === 0) { ctx.textAlign = s === 0 ? 'left' : s === 10 ? 'right' : 'center'; ctx.fillText(`00:${String(s).padStart(2, '0')}`, x, ty + 24); } }
+  ctx.textAlign = 'center';
+  // klip
+  const clips = [[0, .22, '#7a5cff'], [.22, .51, '#ff4fd8'], [.51, .77, '#22d3ee'], [.77, 1, '#f59e0b']];
+  for (const [a, b, c] of clips) { rr(tx + 16 + a * (tw - 32) + 1, ty + 34, (b - a) * (tw - 32) - 2, 22, 5); ctx.fillStyle = c; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1; }
+  rr(tx + 16, ty + 62, (tw - 32), 18, 5); ctx.fillStyle = 'rgba(74,222,128,0.35)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(74,222,128,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = 0; i <= 140; i++) { const x = tx + 16 + i / 140 * (tw - 32), a = Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.31)) * 7 + 1; ctx.moveTo(x, ty + 71 - a); ctx.lineTo(x, ty + 71 + a); }
+  ctx.stroke();
+  // playhead
+  const phx = tx + 16 + (f / (TOTAL - 1)) * (tw - 32);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(phx - 1.5, ty + 28, 3, 58);
+  ctx.beginPath(); ctx.moveTo(phx - 7, ty + 26); ctx.lineTo(phx + 7, ty + 26); ctx.lineTo(phx, ty + 34); ctx.fill();
+
+  // CTA & watermark
+  ctx.textAlign = 'center';
+  ctx.font = `800 21px ${FONT}`;
+  const cw = ctx.measureText(CTA).width + 44;
+  rr(W / 2 - cw / 2, 1090, cw, 46, 23); ctx.fillStyle = '#ffd34d'; ctx.fill();
+  ctx.fillStyle = '#1a1530'; ctx.fillText(CTA, W / 2, 1114);
+  ctx.font = `700 17px ${FONT}`; ctx.fillStyle = 'rgba(200,190,255,0.7)';
+  ctx.fillText(`${AKUN}  ·  Ruang Editor`, W / 2, 1168);
+}
+
+function render(f) {
+  ctx.drawImage(bg, 0, 0);
+  drawMonitor(f);
+  // maskot kucing menonton layar; kaget senang saat kode asli muncul
+  const real = isReal(f);
+  drawCat(real ? 'shock' : 'watch', 0, f * 0.3);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(CAT_X + 125, DESK_Y + 2, 70, 8, 0, 0, 7); ctx.fill();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(spr, CAT_X, DESK_Y - SP * SCALE + 6, SP * SCALE, SP * SCALE);
+  ctx.imageSmoothingEnabled = true;
+  if (real) {
+    ctx.font = `900 46px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6; ctx.strokeStyle = '#1a1530'; ctx.fillStyle = '#4ade80';
+    ctx.strokeText('!', CAT_X + 60, DESK_Y - 225); ctx.fillText('!', CAT_X + 60, DESK_Y - 225);
+  }
+  drawUI(f);
+}
+
+window.TOTAL = TOTAL;
+window.renderFrame = f => { render(f); return cv.toDataURL('image/png'); };
+render(Number(new URLSearchParams(location.search).get('f') || 0));
+</script>
+</body></html>

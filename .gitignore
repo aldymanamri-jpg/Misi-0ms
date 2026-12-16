@@ -1,0 +1,7 @@
+# Hasil render sementara (bisa dibuat ulang)
+frames/
+frames-*/
+*.wav
+*.png
+node_modules/
+.env

@@ -1,0 +1,65 @@
+# Seri "Tantangan 0 ms" — Ruang Editor
+
+Seri video pendek (10 detik, 9:16, loop) yang mengajak penonton pause di frame yang tepat,
+sekaligus mempromosikan CapCut Pro. Maskot tetap: kucing oranye pixel art.
+
+## Identitas seri (sama di setiap episode)
+- Lencana atas: **TANTANGAN 0 ms • #n**
+- Maskot kucing oranye berkalung biru
+- Warna: ungu gelap + neon pink/ungu/cyan, kuning untuk CTA, hijau = berhasil
+- Watermark: `@ruangedit.video · Ruang Editor`
+- Panel status + timeline editor di bawah
+
+## Daftar episode
+| # | Judul | Mekanik | Pesan promo |
+|---|-------|---------|-------------|
+| 1 | Pause di Frame Kode Promo! | Kode palsu berputar, kode asli muncul 1 frame (3x) | Screenshot kode → DM = diskon |
+| 2 | Pause di Harga Termurah! | Harga berputar, harga promo muncul sekejap | Harga yang kamu dapat = harga kamu hari ini |
+| 3 | Pause Sebelum Kena Watermark! | Stempel WATERMARK melaju ke video, pause tepat saat menyentuh (10 percobaan) | Pro = tanpa watermark |
+| 4 | Pause Tepat di Beat! | Playhead menyentuh penanda beat | Auto beat sync di Pro |
+| 5 | Pause Saat Gembok Terbuka! | Gembok efek premium retak lalu pecah | Semua efek Pro terbuka |
+| 6 | Pause Sebelum Kopinya Tumpah! | Kucing menyenggol kopi ke laptop | Cloud backup Pro |
+| 7 | Pause Sebelum Render Gagal! | Progress bar render vs. listrik padam | Export cepat & aman |
+| 8 | FINAL: Pause di 0 ms untuk Hadiah Besar | Gabungan semua mekanik | Giveaway 1 akun Pro |
+
+## Jadwal
+- 1 episode setiap 2 hari (atau setiap hari jam 19.00–21.00).
+- Sematkan (pin) komentar berisi aturan dan batas waktu promo.
+- Episode berikutnya diumumkan di akhir caption: "Besok #2: harga termurah".
+
+## Aturan promo (sematkan di komentar)
+1. Pause tepat saat panel berubah hijau.
+2. Screenshot, lalu kirim ke DM.
+3. Berlaku sampai [tanggal]. Satu akun satu kali.
+
+## Caption Episode 1
+> 99% orang gagal pause di frame ini 😼
+> Kode promo asli cuma muncul 1 frame (0,03 detik). Dapat? Screenshot → DM, diskon CapCut Pro langsung aktif.
+> Komen "DAPAT" kalau berhasil, komen "NYERAH" kalau mata udah capek 😂
+> #capcut #capcutpro #editvideo #tantangan #ruangeditor
+
+## Caption Episode 2
+> Harga CapCut Pro di video ini berubah tiap 0,06 detik 👀
+> Harga TERMURAH cuma muncul 1 frame. Pause, screenshot, kirim ke DM. Harga yang kamu dapat = harga kamu hari ini.
+> Komen harga yang kamu dapat! Siapa yang berhasil dapat 49rb? 😼
+> #capcut #capcutpro #editvideo #tantangan #ruangeditor
+
+## Caption Episode 3
+> Videomu udah bagus, terus… DUK! kena watermark 😭
+> Pause tepat saat stempel menyentuh video. Ada 10 kesempatan, bisa dapat SEMPURNA berapa kali?
+> Nggak mau ribet? CapCut Pro = export tanpa watermark. DM aja 😼
+> #capcut #capcutpro #editvideo #tantangan #ruangeditor
+
+## Membuat episode baru
+1. Salin folder episode terakhir (mis. `ep02-harga-termurah`) → `ep03-...`, lalu ubah bagian KONFIGURASI EPISODE di `scene.html`.
+   Ruangan, judul, timeline, CTA, dan maskot ada di `lib/room.js` dan `lib/cat.js`, jadi tampilan seri tetap konsisten.
+2. Pratinjau: buka `scene.html?f=97` di browser (angka = nomor frame).
+3. Render:
+   ```
+   node render.js ep01-kode-promo frames
+   python3 ep01-kode-promo/sfx.py audio.wav
+   ffmpeg -framerate 30 -i frames/f_%04d.png -i audio.wav -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -shortest hasil.mp4
+   ```
+
+Catatan: pakai branding Ruang Editor sendiri. Jangan pakai logo/desain resmi CapCut sehingga
+akun terlihat seperti akun resmi CapCut.

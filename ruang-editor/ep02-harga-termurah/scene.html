@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="720" height="1280"></canvas>
+<!-- ===================== KONFIGURASI EPISODE (juga dibaca sfx.py) ===================== -->
+<script id="cfg" type="application/json">
+{
+  "akun": "@ruangedit.video",
+  "episode": 2,
+  "produk": "CapCut Pro • 1 Bulan",
+  "harga_normal": 99000,
+  "judul": "Pause di Harga Termurah!",
+  "subjudul": "Harga paling murah cuma muncul 1 frame",
+  "cta": "Screenshot harga kamu → DM @ruangedit.video",
+  "tier": [
+    { "nama": "TERMURAH!",   "harga": 49000, "warna": "#4ade80", "frame": [83, 214] },
+    { "nama": "SUPER HEMAT", "harga": 59000, "warna": "#a3e635", "frame": [41, 150, 257] },
+    { "nama": "HEMAT",       "harga": 69000, "warna": "#fde047", "frame": [20, 21, 120, 121, 180, 181, 240, 241] }
+  ],
+  "harga_acak": [75000, 79000, 85000, 89000, 95000, 99000, 109000, 119000, 129000],
+  "jebakan": [94000, 490000]
+}
+</script>
+<!-- ================================================================================== -->
+<script>
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const W = 720, H = 1280, FPS = 30, TOTAL = 300, HOLD = 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+</script>
+<script src="../lib/cat.js"></script>
+<script src="../lib/room.js"></script>
+<script>
+// ---------- Jadwal harga per frame ----------
+const rp = n => 'Rp ' + n.toLocaleString('id-ID');
+const MAHAL = Math.max(...CFG.harga_acak, CFG.harga_normal), MURAH = Math.min(...CFG.tier.map(t => t.harga));
+const schedule = [];
+(function () {
+  const r = rng(77); let last = 0;
+  for (let f = 0; f < TOTAL; f++) {
+    if (f % HOLD === 0) { let p; do { p = CFG.harga_acak[Math.floor(r() * CFG.harga_acak.length)]; } while (p === last); last = p; }
+    schedule.push({ harga: last, tier: null });
+  }
+  // jebakan: angka yang sekilas mirip harga termurah, tepat sebelum & sesudahnya
+  const top = CFG.tier[0];
+  for (const f of top.frame) {
+    if (f > 0) schedule[f - 1] = { harga: CFG.jebakan[0], tier: null };
+    if (f < TOTAL - 1) schedule[f + 1] = { harga: CFG.jebakan[1], tier: null };
+  }
+  for (const t of CFG.tier) for (const f of t.frame) schedule[f] = { harga: t.harga, tier: t };
+})();
+const at = f => schedule[clamp(f, 0, TOTAL - 1)];
+const diskon = h => Math.round((1 - h / CFG.harga_normal) * 100);
+
+// ---------- Monitor: label harga yang berputar ----------
+function drawMonitor(f) {
+  const s = at(f), t = s.tier, col = t ? t.warna : null;
+  const mx = 40, my = 330, mw = 480, mh = 310;
+  drawMonitorFrame(mx, my, mw, mh, t ? hexA(col, 0.35) : 'rgba(122,92,255,0.18)');
+  ctx.save(); rr(mx, my, mw, mh, 8); ctx.clip();
+  const sg = ctx.createLinearGradient(0, my, 0, my + mh);
+  if (t) { sg.addColorStop(0, mix(col, '#0b0a1a', 0.72)); sg.addColorStop(1, mix(col, '#0b0a1a', 0.85)); }
+  else { sg.addColorStop(0, '#191536'); sg.addColorStop(1, '#0e0b22'); }
+  ctx.fillStyle = sg; ctx.fillRect(mx, my, mw, mh);
+  // bar atas
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(mx, my, mw, 34);
+  [['#ff5f57', 0], ['#febc2e', 1], ['#28c840', 2]].forEach(([c, i]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx + 20 + i * 18, my + 17, 5, 0, 7); ctx.fill(); });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#9b93c9'; ctx.fillText('harga_capcut_pro.mp4', mx + mw / 2, my + 17);
+  // nama produk
+  ctx.font = `700 19px ${FONT}`; ctx.fillStyle = '#d9d3ff'; ctx.fillText(CFG.produk, mx + mw / 2, my + 60);
+  // reel harga
+  const cy = my + 168, off = t ? 0 : (f % HOLD) / HOLD * 16;
+  ctx.fillStyle = t ? hexA(col, 0.18) : 'rgba(122,92,255,0.14)'; ctx.fillRect(mx, cy - 42, mw, 84);
+  ctx.strokeStyle = t ? col : 'rgba(160,140,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx, cy - 42); ctx.lineTo(mx + mw, cy - 42); ctx.moveTo(mx, cy + 42); ctx.lineTo(mx + mw, cy + 42); ctx.stroke();
+  ctx.font = `700 26px ${MONO}`; ctx.fillStyle = 'rgba(200,190,255,0.2)';
+  ctx.fillText(rp(at(f - HOLD).harga), mx + mw / 2, cy - 70 + off);
+  ctx.fillText(rp(at(f + HOLD).harga), mx + mw / 2, cy + 70 + off);
+  ctx.font = `800 ${t ? 64 : 58}px ${MONO}`;
+  if (t) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 28; ctx.fillStyle = '#ffffff'; ctx.fillText(rp(s.harga), mx + mw / 2, cy + 2); ctx.restore(); }
+  else { ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillText(rp(s.harga), mx + mw / 2, cy + 2 + off * 0.4); }
+  // harga normal dicoret
+  ctx.font = `600 18px ${FONT}`; ctx.fillStyle = '#8f88bd';
+  const nt = `Harga normal ${rp(CFG.harga_normal)}`; ctx.fillText(nt, mx + mw / 2, my + mh - 26);
+  const nw = ctx.measureText(rp(CFG.harga_normal)).width;
+  ctx.fillStyle = '#f87171'; ctx.fillRect(mx + mw / 2 + ctx.measureText(nt).width / 2 - nw, my + mh - 27, nw, 2);
+  // garis scan
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = my; y < my + mh; y += 4) ctx.fillRect(mx, y, mw, 1);
+  ctx.restore();
+  // lencana diskon miring di pojok layar
+  if (t) {
+    ctx.save(); ctx.translate(mx + mw - 30, my + 40); ctx.rotate(0.2);
+    ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 40 : 48; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill();
+    ctx.fillStyle = '#0b0a1a'; ctx.font = `900 24px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`-${diskon(s.harga)}%`, 0, 1); ctx.restore();
+    if (t === CFG.tier[0]) { ctx.fillStyle = '#fff'; for (const [x, y, z] of [[mx + 60, my + 110, 13], [mx + 90, my + 250, 8], [mx + mw - 70, my + 240, 11]]) sparkle(x, y, z); }
+  }
+}
+
+// ---------- Panel harga ----------
+function drawPanel(f) {
+  const s = at(f), t = s.tier;
+  const col = t ? t.warna : (s.harga >= CFG.harga_normal ? '#f87171' : '#fb923c');
+  const top = t === CFG.tier[0];
+  const px = 60, py = 780, pw = 600, ph = 150;
+  ctx.save(); ctx.shadowColor = t ? hexA(col, 0.75) : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = t ? 32 : 18;
+  rr(px, py, pw, ph, 20); const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, t ? mix(col, '#0b0a1a', 0.78) : 'rgba(30,24,62,0.96)'); pg.addColorStop(1, t ? mix(col, '#0b0a1a', 0.9) : 'rgba(12,10,30,0.96)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.restore();
+  rr(px, py, pw, ph, 20); ctx.lineWidth = top ? 4 : t ? 3 : 2; ctx.strokeStyle = t ? col : 'rgba(160,140,255,0.4)'; ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#b3acdd';
+  ctx.fillText(`FRAME ${String(f + 1).padStart(3, '0')}/${TOTAL}`, px + 30, py + 30);
+  ctx.textAlign = 'right';
+  const d = diskon(s.harga);
+  ctx.fillStyle = d > 0 ? col : '#f87171'; ctx.fillText(d > 0 ? `HEMAT ${d}%` : 'TIDAK ADA DISKON', px + pw - 30, py + 30);
+  ctx.font = `800 31px ${FONT}`; ctx.fillStyle = col;
+  ctx.textAlign = 'left'; ctx.fillText(t ? t.nama : (s.harga >= CFG.harga_normal ? 'KEMAHALAN' : 'BELUM MURAH'), px + 30, py + 70);
+  ctx.textAlign = 'right'; ctx.fillText(rp(s.harga), px + pw - 30, py + 70);
+  // bilah mahal → murah
+  const bx = px + 30, bw = pw - 60, by = py + 104;
+  const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+  g.addColorStop(0, '#ef4444'); g.addColorStop(0.45, '#fb923c'); g.addColorStop(0.75, '#fde047'); g.addColorStop(1, '#4ade80');
+  rr(bx, by, bw, 10, 5); ctx.fillStyle = g; ctx.fill();
+  const pos = h => bx + clamp((MAHAL - h) / (MAHAL - MURAH), 0, 1) * bw;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; for (const tt of CFG.tier) ctx.fillRect(pos(tt.harga) - 1, by - 5, 2, 20);
+  const mx = pos(s.harga);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6; rr(mx - 4, by - 12, 8, 34, 4); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#8f88bd';
+  ctx.textAlign = 'left'; ctx.fillText(`MAHAL ${Math.round(MAHAL / 1000)}rb`, bx, by + 30);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#4ade80'; ctx.fillText(`MURAH ${Math.round(MURAH / 1000)}rb`, bx + bw, by + 30);
+}
+
+// ---------- Util warna ----------
+function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function hexA(h, a) { const [r, g, b] = hexRGB(h); return `rgba(${r},${g},${b},${a})`; }
+function mix(h1, h2, t) { const a = hexRGB(h1), b = hexRGB(h2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(',')})`; }
+
+function render(f) {
+  const t = at(f).tier;
+  ctx.drawImage(bg, 0, 0);
+  drawMonitor(f);
+  if (t === CFG.tier[0] || t === CFG.tier[1]) drawMascot('shock', f, t.warna);
+  else drawMascot(t ? 'smug' : 'watch', f, null);
+  drawHeader(CFG.episode, CFG.judul, CFG.subjudul);
+  drawPanel(f);
+  drawTimeline(f);
+  drawCTA(CFG.cta, CFG.akun);
+}
+
+window.TOTAL = TOTAL;
+window.renderFrame = f => { render(f); return cv.toDataURL('image/png'); };
+render(Number(new URLSearchParams(location.search).get('f') || 0));
+</script>
+</body></html>
