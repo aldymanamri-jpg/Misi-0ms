@@ -17,7 +17,7 @@ sekaligus mempromosikan CapCut Pro. Maskot tetap: kucing oranye pixel art.
 | 2 | Pause di Harga Termurah! | Harga berputar, harga promo muncul sekejap | Harga yang kamu dapat = harga kamu hari ini |
 | 3 | Pause Sebelum Kena Watermark! | Stempel WATERMARK melaju ke video, pause tepat saat menyentuh (10 percobaan) | Pro = tanpa watermark |
 | 4 | Pause Tepat di Beat! | Timeline bergulir di bawah playhead tetap, pause saat beat TARGET pas di playhead (10 percobaan, kecepatan berbeda) | Edit makin pas di beat |
-| 5 | Pause Saat Gembok Terbuka! | Gembok efek premium retak lalu pecah | Semua efek Pro terbuka |
+| 5 | Pause Saat Gembok Terbuka! | Kucing melempar kunci ke gembok di kartu efek premium, pause tepat saat gembok terbuka (10 efek) | Buka semua efek premium |
 | 6 | Pause Sebelum Kopinya Tumpah! | Kucing menyenggol kopi ke laptop | Cloud backup Pro |
 | 7 | Pause Sebelum Render Gagal! | Progress bar render vs. listrik padam | Export cepat & aman |
 | 8 | FINAL: Pause di 0 ms untuk Hadiah Besar | Gabungan semua mekanik | Giveaway 1 akun Pro |
@@ -56,9 +56,15 @@ sekaligus mempromosikan CapCut Pro. Maskot tetap: kucing oranye pixel art.
 > Komen skor terbaikmu (0 ms = editor dewa).
 > #capcut #capcutpro #editvideo #beatsync #tantangan #ruangeditor
 
+## Caption Episode 5
+> 10 efek premium masih kegembok 🔒 Bisa bukain semuanya?
+> Pause tepat saat kunci masuk dan gembok kebuka. Yang dapat SEMPURNA, komen efek favoritmu!
+> Mau semua efek premium kebuka beneran? CapCut Pro, DM aja 😼
+> #capcut #capcutpro #editvideo #efekvideo #tantangan #ruangeditor
+
 ## Membuat episode baru
-1. Salin folder episode terakhir (mis. `ep04-beat`) → `ep05-...`, lalu ubah bagian KONFIGURASI EPISODE di `scene.html`.
-   Ruangan, judul, timeline, CTA, dan maskot ada di `lib/room.js` dan `lib/cat.js`, jadi tampilan seri tetap konsisten.
+1. Salin folder episode terakhir (mis. `ep05-gembok`) → `ep06-...`, lalu ubah bagian KONFIGURASI EPISODE di `scene.html`.
+   Ruangan, judul, timeline, CTA, maskot, panel skor ms (`drawTimingPanel`) dan layar monitor (`drawScreen`) ada di `lib/room.js` dan `lib/cat.js`, jadi tampilan seri tetap konsisten.
 2. Pratinjau: buka `scene.html?f=97` di browser (angka = nomor frame).
 3. Render:
    ```

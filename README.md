@@ -15,6 +15,7 @@ efek suara, dan ffmpeg menggabungkan semuanya jadi MP4.
 | `ruang-editor/ep02-harga-termurah/` | #2 Pause di Harga Termurah (Rp 49.000) |
 | `ruang-editor/ep03-watermark/` | #3 Pause Sebelum Kena Watermark |
 | `ruang-editor/ep04-beat/` | #4 Pause Tepat di Beat |
+| `ruang-editor/ep05-gembok/` | #5 Pause Saat Gembok Terbuka |
 | `ruang-editor/RENCANA-SERI.md` | Rencana 8 episode, jadwal, aturan promo, caption |
 
 Setiap episode berisi `scene.html` (gambar per frame + blok konfigurasi di atas), `sfx.py` (audio),

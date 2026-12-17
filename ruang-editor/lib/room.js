@@ -118,3 +118,57 @@ function sparkle(x, y, s) {
   ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * .3, y - s * .3); ctx.lineTo(x + s, y); ctx.lineTo(x + s * .3, y + s * .3);
   ctx.lineTo(x, y + s); ctx.lineTo(x - s * .3, y + s * .3); ctx.lineTo(x - s, y); ctx.lineTo(x - s * .3, y - s * .3); ctx.fill();
 }
+
+// Panel skor timing (ms) bersama untuk episode bertipe "pause tepat waktu".
+// opt: { counter: 'GEMBOK 3/10', perfectText: 'TERBUKA!', lateLabel: 'TERLALU TELAT', range: 500, total: 300 }
+function judgeTiming(ms, lateLabel) {
+  if (ms === 0) return ['SEMPURNA!', '#4ade80'];
+  if (Math.abs(ms) <= 67) return ['HAMPIR!', '#fde047'];
+  if (ms < 0) return ms < -300 ? ['TERLALU CEPAT', '#f87171'] : ['CEPAT', '#fb923c'];
+  return ms > 300 ? [lateLabel || 'TERLALU TELAT', '#f87171'] : ['TELAT', '#fb923c'];
+}
+function drawTimingPanel(f, ms, opt) {
+  const [label, col] = judgeTiming(ms, opt.lateLabel), perfect = ms === 0, close = Math.abs(ms) <= 67;
+  const RANGE = opt.range || 500;
+  const px = 60, py = 780, pw = 600, ph = 150;
+  ctx.save(); ctx.shadowColor = perfect ? 'rgba(74,222,128,0.75)' : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = perfect ? 32 : 18;
+  rr(px, py, pw, ph, 20); const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, perfect ? 'rgba(12,60,36,0.97)' : 'rgba(30,24,62,0.96)'); pg.addColorStop(1, perfect ? 'rgba(6,34,20,0.97)' : 'rgba(12,10,30,0.96)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.restore();
+  rr(px, py, pw, ph, 20); ctx.lineWidth = perfect ? 4 : close ? 3 : 2;
+  ctx.strokeStyle = perfect ? '#4ade80' : close ? 'rgba(253,224,71,0.85)' : 'rgba(160,140,255,0.4)'; ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#b3acdd';
+  ctx.textAlign = 'left'; ctx.fillText(opt.counter, px + 30, py + 30);
+  ctx.textAlign = 'right'; ctx.fillText(perfect ? opt.perfectText : `FRAME ${String(f + 1).padStart(3, '0')}/${opt.total}`, px + pw - 30, py + 30);
+  ctx.font = `800 31px ${FONT}`; ctx.fillStyle = col;
+  ctx.textAlign = 'left'; ctx.fillText(label, px + 30, py + 70);
+  ctx.textAlign = 'right'; ctx.fillText(`${ms > 0 ? '+' : ''}${ms} ms`, px + pw - 30, py + 70);
+  const bx = px + 30, bw = pw - 60, by = py + 104;
+  const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+  g.addColorStop(0, '#ef4444'); g.addColorStop(0.3, '#fb923c'); g.addColorStop(0.43, '#fde047'); g.addColorStop(0.5, '#4ade80');
+  g.addColorStop(0.57, '#fde047'); g.addColorStop(0.7, '#fb923c'); g.addColorStop(1, '#ef4444');
+  rr(bx, by, bw, 10, 5); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(bx + bw / 2 - 1.5, by - 8, 3, 26);
+  const m = bx + bw / 2 + Math.max(-1, Math.min(1, ms / RANGE)) * bw / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6; rr(m - 4, by - 12, 8, 34, 4); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#8f88bd';
+  ctx.textAlign = 'left'; ctx.fillText(`-${RANGE}ms`, bx, by + 30);
+  ctx.textAlign = 'right'; ctx.fillText(`+${RANGE}ms`, bx + bw, by + 30);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#4ade80'; ctx.font = `700 13px ${FONT}`; ctx.fillText('0 ms', bx + bw / 2, by + 30);
+}
+
+// Kerangka layar monitor bersama: bar atas aplikasi + garis scan. body(mx,my,mw,mh) menggambar isi layar.
+function drawScreen(mx, my, mw, mh, title, rightText, rightColor, glow, body) {
+  drawMonitorFrame(mx, my, mw, mh, glow);
+  ctx.save(); rr(mx, my, mw, mh, 8); ctx.clip();
+  ctx.fillStyle = '#14112b'; ctx.fillRect(mx, my, mw, mh);
+  body();
+  ctx.fillStyle = '#14112b'; ctx.fillRect(mx, my, mw, 34);
+  [['#ff5f57', 0], ['#febc2e', 1], ['#28c840', 2]].forEach(([col, i]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(mx + 20 + i * 18, my + 17, 5, 0, 7); ctx.fill(); });
+  ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#9b93c9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(title, mx + mw / 2, my + 17);
+  if (rightText) { ctx.textAlign = 'right'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = rightColor; ctx.fillText(rightText, mx + mw - 14, my + 17); }
+  ctx.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = my; y < my + mh; y += 4) ctx.fillRect(mx, y, mw, 1);
+  ctx.restore();
+}
