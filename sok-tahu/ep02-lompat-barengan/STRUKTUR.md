@@ -46,12 +46,20 @@
 ## Ekspresi maskot yang kepakai (dari `maskot/ekspresi-20/`)
 smug, fired_up, thinking, curious, shocked, confused, embarrassed, laughing_hard, crying_hard, sad, normal_confident
 
-## Fakta & hitungan (cek ulang sebelum skrip)
-- Penduduk Indonesia ±280 juta (BPS, proyeksi 2024–2025) — *cek angka terbaru*.
-- Massa rata-rata dianggap ±55 kg/orang (termasuk anak) → total ±1,55×10¹⁰ kg. Massa bumi 5,97×10²⁴ kg → bumi ±3,8×10¹⁴ kali lebih berat. *(hitungan sendiri)*
-- Lompatan ±2,4 m/s → bumi bergerak ~10⁻¹⁵ m (orde ukuran inti atom), lalu kembali saat mendarat (momentum total nol). *(hitungan sendiri, cek)*
-- Energi mendarat total ±4,5×10¹⁰ J ≈ ±10 ton TNT. *(hitungan sendiri)*
-- Luas: 280 juta × 0,5 m² ≈ 140 km²; luas DKI Jakarta ±661 km² — *cek*.
-- Kerumunan stadion yang lompat bareng bisa terekam seismograf (contoh: "Beast Quake" Seattle 2011) — *cek sumber*.
-- Perkiraan pergerakan mudik Lebaran ±190 juta orang (Kemenhub, survei 2024) — *cek angka & tahun*.
-- Ide "semua orang lompat barengan" juga pernah dibahas di luar negeri. Bikin versi Indonesia dengan sudut pandang sendiri (zona waktu, mudik, Bang Jali), jangan meniru materi orang lain.
+## Fakta & hitungan (SUDAH DICEK 2026-12-17)
+
+| # | Fakta untuk naskah | Status | Sumber |
+|---|---|---|---|
+| 1 | Penduduk Indonesia **±284,7 juta** (2025). Di naskah boleh dibulatkan "hampir 285 juta"; judul "280 juta" masih aman. | ✅ | BPS, SUPAS 2025 (dirilis Mei 2026) |
+| 2 | Berat rata-rata **dianggap** 55 kg/orang (termasuk anak). Data resmi rata-rata berat nasional tidak ketemu, jadi **sebut sebagai anggapan** ("anggep aje rata-rata 55 kilo"). | ⚠️ anggapan | — |
+| 3 | Total ±15,7 miliar kg. Bumi 5,97×10²⁴ kg → bumi **±380 triliun kali** lebih berat. | ✅ hitungan | hitungan sendiri |
+| 4 | Pas lompat, bumi kedorong **jauh lebih kecil dari satu atom** (hitungan kasar ~10⁻¹⁵ m, kira-kira seukuran inti atom). Pas mendarat, bumi **balik ke posisi semula**. | ✅ | Live Science (Rhett Allain), HowStuffWorks, WTAMU (C. Baird) |
+| 5 | Kalau orangnya **kesebar** di permukaan bumi, efeknya saling **membatalkan**. Biar ada efek, harus kumpul di satu sisi. | ✅ | Live Science |
+| 6 | Energi mendarat ±4,5×10¹⁰ J ≈ ±10 ton TNT. Jangan dibandingkan dengan magnitudo gempa; cukup "kecil banget". | ✅ hitungan | hitungan sendiri |
+| 7 | 284,7 juta × 0,5 m² ≈ **142 km²**. Luas daratan DKI Jakarta ±662–664 km² → **sekitar seperlima Jakarta**. | ✅ | BPS DKI / Pemprov DKI |
+| 8 | Kerumunan bisa kerekam seismometer: "Beast Quake" 2011 di Seattle, ±66 ribu penonton, setara **magnitudo ±2** di seismometer dekat stadion. Konser Taylor Swift 2023 di stadion yang sama ±2,3. | ✅ | Wikipedia "Beast Quake", USGS, KUOW, CBS Sports |
+| 8b | **Revisi:** jangan bilang "BMKG nyatet". Ganti jadi "seismometer terdekat bisa nyatet getaran". | ✏️ | — |
+| 9 | Mudik Lebaran 2025: survei Kemenhub memperkirakan **146,48 juta**, realisasinya **±154,6 juta pergerakan**. Lebaran 2024: potensi **193,6 juta**. Pakai: "Mudik Lebaran aje ±150 juta orang, kesebar sekitar dua minggu, udah macet di mana-mana." | ✅ | Kemenhub via Bisnis, Republika, Investor Trust |
+| 10 | Zona waktu: WIB (UTC+7), WITA (UTC+8), WIT (UTC+9). Jam 12 WIB = jam 13 WITA = jam 14 WIT. | ✅ | pengetahuan umum |
+| 11 | Contoh stadion lokal (opsional): Stadion Utama GBK ±77–78 ribu kursi. | ✅ | GBK via Bloomberg Technoz, Setkab |
+| 12 | Ide "semua orang lompat barengan" pernah dibahas media luar. Versi kita fokus ke Indonesia (zona waktu, mudik, Bang Jali). Jangan meniru materi mereka. | — | — |
