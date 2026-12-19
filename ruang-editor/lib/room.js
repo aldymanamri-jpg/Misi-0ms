@@ -93,8 +93,8 @@ function drawCTA(CTA, AKUN) {
   ctx.fillText(`${AKUN}  ·  Ruang Editor`, W / 2, 1168);
 }
 
-function drawMascot(pose, f, bang) {
-  drawCat(pose, 0, f * 0.3);
+function drawMascot(pose, f, bang, p = 0) {
+  drawCat(pose, p, f * 0.3);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(CAT_X + 125, DESK_Y + 2, 70, 8, 0, 0, 7); ctx.fill();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(spr, CAT_X, DESK_Y - SP * SCALE + 6, SP * SCALE, SP * SCALE);

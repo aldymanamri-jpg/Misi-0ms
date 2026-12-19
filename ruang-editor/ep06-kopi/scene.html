@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="720" height="1280"></canvas>
+<!-- ===================== KONFIGURASI EPISODE (juga dibaca sfx.py) ===================== -->
+<script id="cfg" type="application/json">
+{
+  "akun": "@ruangedit.video",
+  "episode": 6,
+  "judul": "Pause Sebelum Kopinya Tumpah!",
+  "subjudul": "Stop tepat saat minuman menyentuh keyboard",
+  "cta": "Projek aman di cloud? CapCut Pro → DM",
+  "percobaan": 10,
+  "frame_per_percobaan": 30,
+  "frame_kena": 15,
+  "minuman": [
+    { "nama": "Kopi Hitam",      "cair": "#3b2414", "gelas": "#f4f1ea" },
+    { "nama": "Kopi Susu",       "cair": "#a6713f", "gelas": "#7a5cff" },
+    { "nama": "Matcha Latte",    "cair": "#8fbf4f", "gelas": "#ffffff" },
+    { "nama": "Es Teh",          "cair": "#b5541c", "gelas": "#22d3ee" },
+    { "nama": "Coklat Panas",    "cair": "#5a3018", "gelas": "#ff4fd8" },
+    { "nama": "Boba Milk Tea",   "cair": "#c99a6b", "gelas": "#ffd34d" },
+    { "nama": "Jus Jeruk",       "cair": "#ff9a1f", "gelas": "#f4f1ea" },
+    { "nama": "Kopi Gula Aren",  "cair": "#7a4a22", "gelas": "#4ade80" },
+    { "nama": "Teh Tarik",       "cair": "#c8874f", "gelas": "#f87171" },
+    { "nama": "Susu Stroberi",   "cair": "#ff8fb1", "gelas": "#ffffff" }
+  ]
+}
+</script>
+<!-- ================================================================================== -->
+<script>
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const W = 720, H = 1280, FPS = 30;
+const CYCLE = CFG.frame_per_percobaan, LAND = CFG.frame_kena, DROPS = CFG.percobaan, TOTAL = CYCLE * DROPS;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+</script>
+<script src="../lib/cat.js"></script>
+<script src="../lib/room.js"></script>
+<script>
+const MX = 40, MY = 330, MW = 480, MH = 310;
+const MUG_W = 46, MUG_H = 52;
+const PUSH_END = 4, TIP_END = 9, POUR_START = 9;
+const TARGET = { x: 330, y: 706 };                 // titik keyboard yang kena
+const KB = { x: 150, y: DESK_Y + 6, w: 260, h: 16 };
+
+// ---------- Cangkir ----------
+function mugState(c) {
+  const push = easeInOut(clamp(c / PUSH_END, 0, 1));
+  const x = lerp(520, 495, push);                                 // pusat cangkir
+  const tip = easeInOut(clamp((c - PUSH_END) / (TIP_END - PUSH_END), 0, 1));
+  const rot = -1.66 * tip;                                        // terguling ke kiri
+  const pivot = { x: x - MUG_W / 2, y: DESK_Y };
+  const mx = MUG_W / 2, my = -MUG_H;                              // mulut cangkir (lokal)
+  const mouth = { x: pivot.x + mx * Math.cos(rot) - my * Math.sin(rot), y: pivot.y + mx * Math.sin(rot) + my * Math.cos(rot) };
+  return { x, rot, pivot, mouth, push };
+}
+function drawMug(st, dr) {
+  ctx.save(); ctx.translate(st.pivot.x, st.pivot.y); ctx.rotate(st.rot);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(MUG_W / 2, 2, 26, 5, 0, 0, 7); ctx.fill();
+  // pegangan
+  ctx.strokeStyle = dr.gelas; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(MUG_W + 2, -MUG_H / 2, 12, -1.3, 1.3); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(MUG_W + 2, -MUG_H / 2, 15.5, -1.3, 1.3); ctx.stroke();
+  // badan
+  rr(0, -MUG_H, MUG_W, MUG_H, 7); ctx.fillStyle = dr.gelas; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(6, -MUG_H + 8, 6, MUG_H - 16);
+  // isi minuman di mulut cangkir
+  ctx.fillStyle = dr.cair; ctx.beginPath(); ctx.ellipse(MUG_W / 2, -MUG_H + 2, MUG_W / 2 - 3, 5, 0, 0, 7); ctx.fill();
+  // logo hati kecil
+  ctx.fillStyle = 'rgba(255,79,216,0.8)'; ctx.font = `800 16px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('♥', MUG_W / 2 + 2, -MUG_H / 2 + 2);
+  ctx.restore();
+  // uap saat masih tegak
+  if (st.rot > -0.2) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); const bx = st.x - 12 + k * 12; ctx.moveTo(bx, DESK_Y - MUG_H - 6); ctx.bezierCurveTo(bx - 6, DESK_Y - MUG_H - 16, bx + 6, DESK_Y - MUG_H - 24, bx, DESK_Y - MUG_H - 34); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+  }
+}
+
+// ---------- Aliran & tumpahan ----------
+function streamPoint(M, s) {  // lintasan cairan dari mulut cangkir ke keyboard
+  return { x: lerp(M.x, TARGET.x, s), y: lerp(M.y, TARGET.y, s) - Math.sin(s * Math.PI) * 22 };
+}
+function drawStream(M, head, tail, width, col) {
+  ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // garis tepi terang + cahaya supaya minuman gelap tetap terlihat di meja gelap
+  ctx.save(); ctx.shadowColor = 'rgba(255,230,180,0.6)'; ctx.shadowBlur = 10;
+  ctx.lineWidth = width + 5; ctx.strokeStyle = 'rgba(255,240,215,0.85)'; ctx.beginPath();
+  for (let i = 0; i <= 20; i++) { const p = streamPoint(M, lerp(tail, head, i / 20)); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+  ctx.stroke(); const hh = streamPoint(M, head); ctx.fillStyle = 'rgba(255,240,215,0.85)'; ctx.beginPath(); ctx.arc(hh.x, hh.y, width * 0.75 + 2.5, 0, 7); ctx.fill();
+  ctx.restore();
+  for (let k = 0; k < 2; k++) {
+    ctx.lineWidth = k ? width * 0.35 : width; ctx.strokeStyle = k ? 'rgba(255,255,255,0.35)' : col;
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) { const s = lerp(tail, head, i / 20), p = streamPoint(M, s); if (i) ctx.lineTo(p.x, p.y - (k ? 2 : 0)); else ctx.moveTo(p.x, p.y - (k ? 2 : 0)); }
+    ctx.stroke();
+  }
+  const h = streamPoint(M, head);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(h.x, h.y, width * 0.75, 0, 7); ctx.fill();
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+}
+function drawSpill(c, dr, d) {
+  const k = c - LAND;
+  // genangan di keyboard dan menetes dari tepi meja
+  const pr = 18 + 70 * (1 - Math.pow(1 - clamp(k / 10, 0, 1), 3));
+  ctx.fillStyle = 'rgba(255,240,215,0.85)'; ctx.beginPath(); ctx.ellipse(TARGET.x, TARGET.y + 4, pr + 3, pr * 0.16 + 3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = dr.cair; ctx.globalAlpha = 0.95;
+  ctx.beginPath(); ctx.ellipse(TARGET.x, TARGET.y + 4, pr, pr * 0.16, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.ellipse(TARGET.x - pr * 0.3, TARGET.y + 2, pr * 0.3, 2.5, 0, 0, 7); ctx.fill();
+  if (k > 4) for (let j = 0; j < 3; j++) {
+    const dx = TARGET.x - 40 + j * 38, len = clamp((k - 4 - j) * 9, 0, 70);
+    ctx.fillStyle = dr.cair; rr(dx - 4, DESK_Y + 24, 8, len, 4); ctx.fill();
+    ctx.beginPath(); ctx.arc(dx, DESK_Y + 24 + len, 5, 0, 7); ctx.fill();
+  }
+  // cipratan
+  const r = rng(700 + d);
+  for (let j = 0; j < 14; j++) {
+    const a = -Math.PI * (0.1 + r() * 0.8), sp = 3 + r() * 7, tt = k * 1.1;
+    const x = TARGET.x + Math.cos(a) * sp * tt, y = TARGET.y - 4 + Math.sin(a) * sp * tt + 0.8 * tt * tt;
+    if (y > TARGET.y + 8 || k > 10) continue;
+    ctx.fillStyle = dr.cair; ctx.beginPath(); ctx.arc(x, y, 2 + r() * 3.5, 0, 7); ctx.fill();
+  }
+  // percikan listrik
+  if (k >= 1 && k <= 9 && k % 2 === 1) {
+    ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3; ctx.shadowColor = '#ffe14d'; ctx.shadowBlur = 12;
+    for (let j = 0; j < 3; j++) {
+      const sx = KB.x + 40 + r() * (KB.w - 80); let y = KB.y - 2;
+      ctx.beginPath(); ctx.moveTo(sx, y); for (let s = 0; s < 4; s++) { y -= 10; ctx.lineTo(sx + (s % 2 ? 9 : -9), y); } ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+}
+
+// ---------- Keyboard (sasaran tumpahan) ----------
+function drawKeyboard(c) {
+  const broke = c > LAND;
+  const x = 140, y = DESK_Y - 2, w = 280, h = 22;
+  ctx.save(); ctx.shadowColor = broke ? 'rgba(0,0,0,0)' : 'rgba(122,92,255,0.8)'; ctx.shadowBlur = 16;
+  rr(x, y, w, h, 6); ctx.fillStyle = '#3b3270'; ctx.fill(); ctx.restore();
+  rr(x, y, w, h, 6); ctx.lineWidth = 2; ctx.strokeStyle = '#8f80e8'; ctx.stroke();
+  const cols = ['#ff4fd8', '#a78bfa', '#22d3ee', '#4ade80', '#fde047'];
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 19; k++) {
+    const kx = x + 6 + k * 14.3, ky = y + 4 + r * 8;
+    ctx.fillStyle = broke ? (k % 3 ? '#2a2450' : '#1a1530') : cols[(k + r + Math.floor(c / 3)) % cols.length];
+    ctx.globalAlpha = broke ? 1 : 0.85; ctx.fillRect(kx, ky, 11, 6); ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- Monitor: projek yang belum disimpan ----------
+function drawEditor(d, c) {
+  const x = MX, y = MY + 34, w = MW, h = MH - 34;
+  // pratinjau
+  const g = ctx.createLinearGradient(0, y, 0, y + 150); g.addColorStop(0, '#ff9a5a'); g.addColorStop(1, '#ffd27a');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, 150);
+  ctx.fillStyle = '#fff2b0'; ctx.beginPath(); ctx.arc(x + 340, y + 60, 26, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7a3b6b'; ctx.beginPath(); ctx.moveTo(x, y + 150); for (let i = 0; i <= w; i += 10) ctx.lineTo(x + i, y + 110 - Math.sin(i / 60) * 18); ctx.lineTo(x + w, y + 150); ctx.fill();
+  ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
+  ctx.fillText('LIBURAN 2026', x + 24, y + 30);
+  // timeline projek
+  ctx.fillStyle = '#0d0b1f'; ctx.fillRect(x, y + 150, w, h - 150);
+  const tracks = [['#7a5cff', 6], ['#ff4fd8', 9], ['#22d3ee', 4], ['#f59e0b', 7]];
+  tracks.forEach(([col, n], ti) => {
+    const ty = y + 160 + ti * 26, r = rng(ti * 9 + 2); let tx = x + 12;
+    for (let k = 0; k < n; k++) { const tw = 20 + r() * 60; rr(tx, ty, tw - 3, 20, 4); ctx.fillStyle = col; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1; tx += tw; if (tx > x + w - 20) break; }
+  });
+  const ph = x + 60 + ((d * CYCLE + c) / TOTAL) * (w - 120);
+  ctx.fillStyle = '#fff'; ctx.fillRect(ph, y + 154, 2, h - 158);
+  // kerusakan setelah tumpah
+  if (c > LAND) {
+    const k = c - LAND, r = rng(d * 100 + c);
+    for (let j = 0; j < 9; j++) {          // potongan layar bergeser
+      const sy = y + r() * h, sh = 4 + r() * 18, off = (r() - 0.5) * 50;
+      ctx.drawImage(cv, x, sy, w, sh, x + off, sy, w, sh);
+    }
+    for (let j = 0; j < 200; j++) { ctx.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.5)'; ctx.fillRect(x + r() * w, y + r() * h, 3, 2); }
+    ctx.fillStyle = `rgba(200,20,50,${0.35 + (k % 2) * 0.1})`; ctx.fillRect(x, y, w, h);
+    if (k >= 2) {
+      rr(x + 60, y + 80, w - 120, 110, 14); ctx.fillStyle = 'rgba(20,8,16,0.92)'; ctx.fill();
+      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#f87171'; ctx.font = `900 30px ${FONT}`;
+      ctx.fillText('PROJEK RUSAK!', x + w / 2, y + 120);
+      ctx.fillStyle = '#fecaca'; ctx.font = `600 16px ${FONT}`;
+      ctx.fillText('Editan 3 jam belum disimpan', x + w / 2, y + 156);
+    }
+  }
+}
+function drawMonitor(d, c, dr) {
+  const broke = c > LAND, perfect = c === LAND;
+  const blink = Math.floor((d * CYCLE + c) / 8) % 2 === 0;
+  drawScreen(MX, MY, MW, MH, 'projek_final_FIX_v7',
+    broke ? '● ERROR' : blink ? '● BELUM DISIMPAN' : '', broke ? '#f87171' : '#fb923c',
+    perfect ? 'rgba(74,222,128,0.35)' : broke ? 'rgba(248,113,113,0.3)' : 'rgba(122,92,255,0.2)', () => drawEditor(d, c));
+  // nama minuman
+  ctx.font = `800 15px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const label = `MINUMAN ${d + 1}/${DROPS}: ${dr.nama}`, lw = ctx.measureText(label).width + 28;
+  rr(MX, MY - 44, lw, 28, 14); ctx.fillStyle = 'rgba(20,16,44,0.9)'; ctx.fill();
+  ctx.strokeStyle = dr.cair; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText(label, MX + 14, MY - 30);
+}
+
+function render(f) {
+  const d = Math.floor(f / CYCLE), c = f % CYCLE, dr = CFG.minuman[d % CFG.minuman.length];
+  const ms = Math.round((c - LAND) * 1000 / FPS);
+  ctx.drawImage(bg, 0, 0);
+  drawMonitor(d, c, dr);
+  const st = mugState(c);
+  // kucing: mendorong, menonton, lalu kaget
+  if (c < TIP_END) drawMascot('push', f, null, st.push);
+  else if (c > LAND && c <= LAND + 10) drawMascot('shock', f, '#f87171');
+  else if (c === LAND) drawMascot('shock', f, '#4ade80');
+  else drawMascot('watch', f, null);
+  drawKeyboard(c);
+  drawMug(st, dr);
+  // aliran cairan
+  if (c >= POUR_START) {
+    const head = clamp((c - POUR_START) / (LAND - POUR_START), 0, 1);
+    const tail = c > LAND + 6 ? clamp((c - LAND - 6) / 6, 0, 1) : 0;
+    if (tail < 1) drawStream(st.mouth, head, tail, c > LAND ? 10 : 13, dr.cair);
+  }
+  if (c > LAND) drawSpill(c, dr, d);
+  // bayangan target di keyboard (makin terang saat cairan mendekat)
+  if (c <= LAND) {
+    const t = c < POUR_START ? 0.15 : 0.15 + 0.6 * (c - POUR_START) / (LAND - POUR_START);
+    ctx.strokeStyle = `rgba(255,211,77,${t})`; ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(TARGET.x, TARGET.y + 4, 30, 7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (c === LAND) {
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(TARGET.x, TARGET.y + 2, 54, 16, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(TARGET.x, TARGET.y + 2, 74, 23, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; sparkle(TARGET.x + 60, TARGET.y - 50, 12); sparkle(TARGET.x - 70, TARGET.y - 30, 8);
+  }
+  drawHeader(CFG.episode, CFG.judul, CFG.subjudul);
+  drawTimingPanel(f, ms, { counter: `TUMPAHAN ${d + 1}/${DROPS}`, perfectText: 'TEPAT DI 0 ms!', lateLabel: 'PROJEK RUSAK', range: 500, total: TOTAL });
+  drawTimeline(f);
+  drawCTA(CFG.cta, CFG.akun);
+}
+
+window.TOTAL = TOTAL;
+window.renderFrame = f => { render(f); return cv.toDataURL('image/png'); };
+render(Number(new URLSearchParams(location.search).get('f') || 0));
+</script>
+</body></html>

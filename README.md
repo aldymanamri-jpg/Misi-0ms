@@ -16,6 +16,7 @@ efek suara, dan ffmpeg menggabungkan semuanya jadi MP4.
 | `ruang-editor/ep03-watermark/` | #3 Pause Sebelum Kena Watermark |
 | `ruang-editor/ep04-beat/` | #4 Pause Tepat di Beat |
 | `ruang-editor/ep05-gembok/` | #5 Pause Saat Gembok Terbuka |
+| `ruang-editor/ep06-kopi/` | #6 Pause Sebelum Kopinya Tumpah |
 | `ruang-editor/RENCANA-SERI.md` | Rencana 8 episode, jadwal, aturan promo, caption |
 
 Setiap episode berisi `scene.html` (gambar per frame + blok konfigurasi di atas), `sfx.py` (audio),
