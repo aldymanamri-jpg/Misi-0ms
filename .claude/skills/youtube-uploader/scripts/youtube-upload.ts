@@ -160,6 +160,12 @@ async function authenticate(): Promise<any> {
     "http://localhost:3333/callback"
   );
 
+  // Scheduled sessions: refresh token from the environment (googleapis refreshes access tokens itself)
+  if (process.env.YOUTUBE_REFRESH_TOKEN && !fs.existsSync(TOKEN_PATH)) {
+    oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
+    return oauth2Client;
+  }
+
   // Check for existing token
   if (fs.existsSync(TOKEN_PATH)) {
     const tokenData: TokenData = JSON.parse(fs.readFileSync(TOKEN_PATH, "utf-8"));
