@@ -28,3 +28,8 @@ ffmpeg -v error -y -f lavfi -i color=black:s=1080x1920:r=30:d=0.3 -f lavfi -i "a
 printf "file seg3.mp4\nfile blk.mp4\nfile seg2.mp4\nfile blk.mp4\nfile seg1.mp4\n" > all.txt
 ffmpeg -v error -y -f concat -i all.txt -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -b:a 160k -ar 44100 final.mp4
 ffprobe -v error -show_entries format=duration -show_entries stream=width,height -of compact final.mp4
+
+# --- SFX lucu (ElevenLabs), file di ../sfx: nama:detik:volume ---
+# cd edit && S=../sfx
+# LIST="huh:11.3:2.0 trombone:24.2:1.3 tada:48.0:2.2 huh:49.6:2.0 airhorn:55.8:3.5 kaching:62.3:2.0 boing:75.5:2.0 tada:84.6:2.2 airhorn:86.4:3.5 kaching:89.0:2.0"
+# Tiap SFX: aresample=44100,aformat=stereo,volume=V,adelay=ms ; lalu amix=normalize=0:duration=first,alimiter=limit=0.9
