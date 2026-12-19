@@ -5,3 +5,4 @@ frames-*/
 *.png
 node_modules/
 .env
+output/
