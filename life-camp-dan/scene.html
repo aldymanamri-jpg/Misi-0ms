@@ -139,6 +139,7 @@ const IMG = {}; const loads = [];
 function load(key, src) { loads.push(new Promise(r => { const im = new Image(); im.onload = () => { IMG[key] = im; r(); }; im.onerror = () => { console.error('gagal muat', src); r(); }; im.src = src; })); }
 for (let i = 1; i <= 23; i++) load(i, `assets/foto/${String(i).padStart(2, '0')}.jpg`);
 load('logo', 'assets/logo.png');
+['sparta', 'ninja', 'apache', 'musketeer'].forEach(h => load('k_' + h, `assets/karakter/${h}.png`));
 window.READY = Promise.all([...loads, document.fonts.load('100px Lilita'), document.fonts.load('700 40px Fredoka')]);
 
 // ================= Ketukan =================
@@ -244,50 +245,19 @@ function bunting(s, y0 = 30) {
     }
   });
 }
-// Maskot jeli house (desain sendiri): badan bulat + aksesori
+// Karakter house (gambar dari pemilik proyek, assets/karakter/*.png), dianimasikan
 function mascot(kind, x, y, r, s, hop = 0, look = 0) {
-  const tm = TEMA[kind];
-  const b = bounce(s + hash(HOUSES.indexOf(kind)) * 0.3, 1);
-  const jump = hop;
-  const sq = 1 + (1 - b) * 0.12 - jump * 0.1, st = 1 - (1 - b) * 0.1 + jump * 0.12;
-  const yy = y - b * r * 0.35 - jump * r * 1.4;
-  ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(22,18,63,0.35)'; ctx.beginPath(); ctx.ellipse(0, 4, r * 0.9 * (1.1 - b * 0.2 - jump * 0.3), r * 0.18, 0, 0, 7); ctx.fill();
-  ctx.restore();
-  ctx.save(); ctx.translate(x, yy); ctx.rotate(Math.sin(s * 2 + x) * 0.06 + look * 0.1); ctx.scale(sq, st);
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, r * 0.1); ctx.strokeStyle = NAVY;
-  // badan jeli
-  ctx.fillStyle = tm.main; ctx.beginPath();
-  ctx.moveTo(-r, 0); ctx.bezierCurveTo(-r, -r * 1.35, r, -r * 1.35, r, 0); ctx.bezierCurveTo(r, r * 0.25, -r, r * 0.25, -r, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-r * 0.45, -r * 0.75, r * 0.18, r * 0.28, -0.5, 0, 7); ctx.fill();
-  // mata berkedip
-  const blink = (s * 0.7 + hash(x)) % 3 < 0.12 ? 0.15 : 1;
-  [-1, 1].forEach(d => {
-    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(d * r * 0.33, -r * 0.5, r * 0.2, r * 0.25 * blink, 0, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.06; ctx.stroke();
-    if (blink > 0.5) { ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(d * r * 0.33 + look * r * 0.07, -r * 0.47, r * 0.1, 0, 7); ctx.fill(); }
-  });
-  // mulut bernyanyi
-  const open = 0.3 + b * 0.7;
-  ctx.fillStyle = '#5B0A1A'; ctx.beginPath(); ctx.ellipse(0, -r * 0.13, r * 0.17, r * 0.13 * open + 2, 0, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.06; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,120,140,0.6)'; [-1, 1].forEach(d => { ctx.beginPath(); ctx.ellipse(d * r * 0.62, -r * 0.25, r * 0.12, r * 0.07, 0, 0, 7); ctx.fill(); });
-  ctx.lineWidth = Math.max(4, r * 0.09);
-  if (kind === 'sparta') { // jambul helm
-    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.95); ctx.quadraticCurveTo(0, -r * 1.9, r * 0.65, -r * 0.92); ctx.quadraticCurveTo(0, -r * 1.25, -r * 0.5, -r * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (kind === 'ninja') { // ikat kepala berkibar
-    ctx.fillStyle = NAVY; ctx.fillRect(-r * 0.95, -r * 0.92, r * 1.9, r * 0.2);
-    const fl = Math.sin(s * 8) * r * 0.1;
-    ctx.beginPath(); ctx.moveTo(r * 0.85, -r * 0.85); ctx.quadraticCurveTo(r * 1.3, -r * 1.0 + fl, r * 1.6, -r * 0.7 + fl); ctx.lineTo(r * 1.45, -r * 0.55 + fl); ctx.quadraticCurveTo(r * 1.2, -r * 0.8, r * 0.85, -r * 0.72); ctx.fill();
-  } else if (kind === 'apache') { // bulu
-    ctx.save(); ctx.translate(r * 0.1, -r * 1.0); ctx.rotate(0.25 + Math.sin(s * 3) * 0.08);
-    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * 0.3, -r * 0.5, 0, -r * 0.95); ctx.quadraticCurveTo(-r * 0.3, -r * 0.5, 0, 0); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.moveTo(0, -r * 0.6); ctx.quadraticCurveTo(r * 0.15, -r * 0.78, 0, -r * 0.95); ctx.quadraticCurveTo(-r * 0.15, -r * 0.78, 0, -r * 0.6); ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = '#E3262B'; ctx.fillRect(-r * 0.95, -r * 0.95, r * 1.9, r * 0.14);
-  } else { // topi lebar berbulu
-    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(0, -r * 0.92, r * 1.15, r * 0.2, -0.08, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-r * 0.55, -r * 0.95); ctx.quadraticCurveTo(-r * 0.5, -r * 1.55, 0, -r * 1.55); ctx.quadraticCurveTo(r * 0.5, -r * 1.55, r * 0.55, -r * 0.95); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(r * 0.3, -r * 1.3); ctx.quadraticCurveTo(r * 1.2, -r * 2.0 + Math.sin(s * 4) * r * 0.1, r * 1.1, -r * 1.1); ctx.quadraticCurveTo(r * 0.8, -r * 1.5, r * 0.3, -r * 1.3); ctx.fill(); ctx.stroke();
-  }
+  const im = IMG['k_' + kind]; if (!im) return;
+  const hgt = r * 2.7, wdt = hgt * im.width / im.height;
+  const b = bounce(s + hash(HOUSES.indexOf(kind)) * 0.25, 1);
+  const sq = 1 + (1 - b) * 0.07 - hop * 0.06, st = 1 - (1 - b) * 0.06 + hop * 0.08;
+  const lift = b * r * 0.22 + hop * r * 1.3;
+  ctx.save(); ctx.fillStyle = 'rgba(22,18,63,0.35)';
+  ctx.beginPath(); ctx.ellipse(x, y + 4, wdt * 0.42 * (1.05 - b * 0.15 - hop * 0.3), r * 0.13, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(x, y - lift);
+  ctx.rotate(Math.sin(s * 2.2 + HOUSES.indexOf(kind)) * 0.05 + hop * Math.sin(s * 12) * 0.08);
+  ctx.scale(sq, st);
+  ctx.drawImage(im, -wdt / 2, -hgt, wdt, hgt);
   ctx.restore();
 }
 function tent(x, y, sc, s) {
@@ -380,7 +350,7 @@ function layoutLine(line) {
   let size = 108; const font = sz => `${sz}px Lilita`;
   const space = () => size * 0.28;
   const measure = ws => { ctx.font = font(size); return ws.reduce((a, w) => a + ctx.measureText(w.raw).width, 0) + space() * (ws.length - 1); };
-  const MAXW = 1380;
+  const MAXW = 1200;
   let rows = [line.words];
   while (measure(line.words) > MAXW && size > 84) size -= 2;
   if (measure(line.words) > MAXW) {
@@ -476,8 +446,8 @@ function sticker(text, x, y, size, fill, sc, rot, txtCol = WHITE) {
 }
 
 // ================= Adegan =================
-const MASCOT_POS = { sparta: [175, 960], ninja: [395, 985], apache: [1525, 985], musketeer: [1745, 960] };
-function drawMascots(s, ev, r = 78, entry = null) {
+const MASCOT_POS = { sparta: [110, 985], ninja: [275, 1000], apache: [1645, 1000], musketeer: [1815, 985] };
+function drawMascots(s, ev, r = 92, entry = null) {
   HOUSES.forEach((h, i) => {
     const [x, y] = MASCOT_POS[h];
     const k = ev && ev.key ? ev : KEY;
@@ -498,7 +468,7 @@ function campScene(s, local, pl) {
   HOUSES.forEach((h, i) => {
     const a = s * 0.6 + i * Math.PI / 2, x = 960 + Math.cos(a) * 420, y = 930 + Math.sin(a) * 40;
     const en = spring(local - 0.6 - i * 0.3, 9, 0.35);
-    if (en > 0.01) { ctx.save(); ctx.translate(x, y); ctx.scale(en, en); ctx.translate(-x, -y); mascot(h, x, y, 70 + Math.sin(a) * 8, s, 0, Math.cos(a)); ctx.restore(); }
+    if (en > 0.01) { ctx.save(); ctx.translate(x, y); ctx.scale(en, en); ctx.translate(-x, -y); mascot(h, x, y, 90 + Math.sin(a) * 8, s, 0, Math.cos(a)); ctx.restore(); }
   });
 }
 function drawIntro(s, pl) {
