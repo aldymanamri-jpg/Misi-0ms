@@ -5,3 +5,7 @@ frames-*/
 *.png
 node_modules/
 .env
+
+# Life Camp: foto anak, logo, lirik & audio tidak di-commit (repo publik)
+life-camp-dan/assets/
+life-camp-dan/*.mp4
