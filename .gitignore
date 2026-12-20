@@ -6,3 +6,4 @@ frames-*/
 node_modules/
 .env
 output/
+__pycache__/
