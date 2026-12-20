@@ -196,10 +196,29 @@ def build(picks, number, work, out):
     return sfx_at
 
 
+def channel_state():
+    """Used TikTok IDs and last number, read back from the channel itself (descriptions carry the IDs),
+    so scheduled sessions that cannot push to GitHub still never repeat a video."""
+    r = subprocess.run(["node", "channel-state.js"], cwd=UPLOADER, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("Could not read channel state; nothing uploaded. " + r.stderr[-300:])
+    used, last = set(), 0
+    for line in r.stdout.splitlines():
+        v = json.loads(line)
+        used |= set(re.findall(r"\b(7\d{18})\b", v["description"]))
+        m = re.search(r"Idealis #(\d+)", v["title"])
+        if m:
+            last = max(last, int(m.group(1)))
+    return used, last
+
+
 def main():
     dry = "--dry-run" in sys.argv
     used = set((STATE / "used_ids.txt").read_text().split())
-    number = int((STATE / "counter.txt").read_text().strip()) + 1
+    number = int((STATE / "counter.txt").read_text().strip())
+    ch_used, ch_last = channel_state()
+    used |= ch_used
+    number = max(number, ch_last) + 1
     vids = [v for v in list_videos() if v[0] not in used and 30 <= v[2] <= 180]
     if len(vids) < 3:
         sys.exit(f"Only {len(vids)} unused TikTok videos left; nothing uploaded.")
@@ -221,7 +240,8 @@ def main():
     labels = ", ".join(info["label"] or "tantangan seru" for _, info in reversed(picks))
     yt_title = f"3 Tantangan Logika Idealis #{number} 🤯 #pikirkansecaralogika"
     desc = (f"3 tantangan logika dari Idealis92: {labels}. Kamu bisa jawab yang mana? Tulis di komentar! "
-            "#pikirkansecaralogika #masterlogika #idealis92 #shorts")
+            "#pikirkansecaralogika #masterlogika #idealis92 #shorts\n\n"
+            "Sumber video TikTok @idealis92: " + " ".join(vid for vid, _ in picks))
     if dry:
         print("[dry-run] would upload:", yt_title)
         return
