@@ -110,11 +110,25 @@ SCENES.forEach(sc => {
     EV.push({ t: sc.mulai + sc.foto.length * 3.2 + 2.5, kind: 'end', tema: 'sparta' });
   }
 });
-LINES.forEach(l => {
-  EV.push({ t: l.show, kind: 'foto', foto: l.foto, tema: FOTO_TEMA[l.foto] || l.tema });
-  l.keys.forEach(k => EV.push({ t: k.t - 0.08, kind: 'foto', foto: k.foto, tema: k.tema, key: true }));
+// Warna latar punya timeline sendiri (berganti juga di tiap nama house)
+const TH = [];
+let lastHouses = null;
+LINES.forEach((l, i) => {
+  if (l.keys.length) {
+    // baris nama house: satu layar berisi kartu-kartu yang muncul satu per satu
+    const prevL = LINES[i - 1];
+    if (lastHouses && prevL && prevL.keys.length && l.t - prevL.e < 4) lastHouses.items.push(...l.keys);
+    else { lastHouses = { t: l.show, kind: 'houses', items: [...l.keys], tema: l.tema }; EV.push(lastHouses); }
+    l.keys.forEach(k => TH.push({ t: k.t - 0.08, tema: k.tema, key: true }));
+  } else {
+    lastHouses = null;
+    EV.push({ t: l.show, kind: 'foto', foto: l.foto, tema: FOTO_TEMA[l.foto] || l.tema });
+  }
 });
 EV.sort((a, b) => a.t - b.t);
+EV.forEach(e => TH.push({ t: e.t, tema: e.tema }));
+TH.sort((a, b) => a.t - b.t);
+function thIndex(s) { let lo = 0; for (let i = 0; i < TH.length; i++) if (TH[i].t <= s) lo = i; else break; return lo; }
 // buang peristiwa foto yang sama berturut-turut
 for (let i = EV.length - 1; i > 0; i--) if (EV[i].kind === 'foto' && EV[i - 1].kind === 'foto' && EV[i].foto === EV[i - 1].foto) EV.splice(i, 1);
 function evIndex(s) { let lo = 0; for (let i = 0; i < EV.length; i++) if (EV[i].t <= s) lo = i; else break; return lo; }
@@ -360,17 +374,18 @@ function photoBlob(key, cx, cy, rx, ry, s, grow, seed) {
 
 // ================= Lirik cair (di tengah) =================
 const band = document.createElement('canvas'); band.width = W; band.height = 520; const bx = band.getContext('2d');
-const BAND_Y = 300, CY = 560;
+const BAND_Y = 560, CY = 790;
 function layoutLine(line) {
   if (line._lay) return line._lay;
-  let size = 128; const font = sz => `${sz}px Lilita`;
+  let size = 108; const font = sz => `${sz}px Lilita`;
   const space = () => size * 0.28;
   const measure = ws => { ctx.font = font(size); return ws.reduce((a, w) => a + ctx.measureText(w.raw).width, 0) + space() * (ws.length - 1); };
+  const MAXW = 1380;
   let rows = [line.words];
-  while (measure(line.words) > 1500 && size > 96) size -= 2;
-  if (measure(line.words) > 1500) {
+  while (measure(line.words) > MAXW && size > 84) size -= 2;
+  if (measure(line.words) > MAXW) {
     const m = Math.ceil(line.words.length / 2); rows = [line.words.slice(0, m), line.words.slice(m)];
-    size = 120; while (Math.max(measure(rows[0]), measure(rows[1])) > 1500) size -= 2;
+    size = 92; while (Math.max(measure(rows[0]), measure(rows[1])) > MAXW) size -= 2;
   }
   ctx.font = font(size);
   const lineH = size * 1.1;
@@ -433,8 +448,8 @@ function drawNextHint(line, s) {
   if (!line.next) return;
   const a = clamp((s - line.show - 0.4) * 3, 0, 1) * clamp((line.hide - 0.3 - s) * 4, 0, 1) * 0.85;
   if (a <= 0) return;
-  const lay = layoutLine(line), y = CY + lay.size * 0.35 + (lay.rows > 1 ? lay.size * 0.55 : 0) + 120;
-  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 44px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  const lay = layoutLine(line), y = CY + lay.size * 0.35 + (lay.rows > 1 ? lay.size * 0.55 : 0) + 92;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 40px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   ctx.lineWidth = 10; ctx.strokeStyle = NAVY; ctx.strokeText(line.next.text, W / 2, y);
   ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(line.next.text, W / 2, y); ctx.restore();
 }
@@ -465,11 +480,12 @@ const MASCOT_POS = { sparta: [175, 960], ninja: [395, 985], apache: [1525, 985],
 function drawMascots(s, ev, r = 78, entry = null) {
   HOUSES.forEach((h, i) => {
     const [x, y] = MASCOT_POS[h];
-    const hop = ev && ev.key && ev.tema === h ? Math.sin(clamp((s - ev.t) / 0.7, 0, 1) * Math.PI) : 0;
+    const k = ev && ev.key ? ev : KEY;
+    const hop = k && k.tema === h ? Math.sin(clamp((s - k.t) / 0.7, 0, 1) * Math.PI) : 0;
     const en = entry === null ? 1 : spring(entry - i * 0.25, 9, 0.35);
     if (en <= 0.01) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(en, en); ctx.translate(-x, -y);
-    mascot(h, x, y, r * (ev && ev.key && ev.tema === h ? 1.15 : 1), s, hop, x < 960 ? 1 : -1);
+    mascot(h, x, y, r * (hop > 0 ? 1.15 : 1), s, hop, x < 960 ? 1 : -1);
     ctx.restore();
     if (hop > 0.3) for (let k = 0; k < 5; k++) sparkle(x + Math.cos(k * 1.3 + s * 4) * 120, y - 140 + Math.sin(k * 1.7 + s * 4) * 70, 18, hop);
   });
@@ -526,25 +542,50 @@ function drawOutro(s, sc, ev, pl) {
   }
   ctx.fillStyle = `rgba(0,0,0,${clamp((s - DUR + 1.0) / 1.0, 0, 1)})`; ctx.fillRect(0, 0, W, H);
 }
+const PX = 960, PY = 365, PRX = 600, PRY = 270; // jendela foto di atas lirik
+function houseCards(e, s, out = 0) {
+  const n = 4, cw = 385, ch = 235;
+  e.items.forEach((it, i) => {
+    const x = PX + (i - (n - 1) / 2) * 435, y = PY + 25 + (i % 2 ? 20 : -20);
+    const sp = spring(s - it.t + 0.1, 10, 0.35);
+    if (sp <= 0.01) return;
+    const k = 1 - easeIn(out);
+    const im = IMG[it.foto]; if (!im) return;
+    ctx.save(); ctx.translate(x, y + (1 - sp) * 260 + easeIn(out) * 500); ctx.rotate((i % 2 ? 0.05 : -0.05) + (1 - sp) * 0.5); ctx.scale(sp * k, sp * k);
+    const B = 14, tm = TEMA[it.tema];
+    ctx.fillStyle = 'rgba(22,18,63,0.5)'; ctx.fillRect(-cw / 2 - B + 12, -ch / 2 - B + 16, cw + 2 * B, ch + 2 * B);
+    ctx.fillStyle = tm.main; ctx.fillRect(-cw / 2 - B, -ch / 2 - B, cw + 2 * B, ch + 2 * B);
+    ctx.lineWidth = 7; ctx.strokeStyle = NAVY; ctx.strokeRect(-cw / 2 - B, -ch / 2 - B, cw + 2 * B, ch + 2 * B);
+    ctx.save(); ctx.beginPath(); ctx.rect(-cw / 2, -ch / 2, cw, ch); ctx.clip();
+    const ar = im.width / im.height; let w = cw * 1.08, h = w / ar; if (h < ch * 1.08) { h = ch * 1.08; w = h * ar; }
+    ctx.drawImage(im, -w / 2 + Math.sin(s * 0.3 + i) * 8, -h / 2, w, h); ctx.restore();
+    ctx.lineWidth = 4; ctx.strokeRect(-cw / 2, -ch / 2, cw, ch);
+    ctx.restore();
+    sticker(it.tema.toUpperCase(), x, y + ch / 2 + 40 + (1 - sp) * 260 + easeIn(out) * 500, 46, TEMA[it.tema].main, spring(s - it.t - 0.12, 10, 0.3) * k, i % 2 ? 0.04 : -0.04);
+  });
+}
 function drawSong(s, ev, prevEv, pl) {
-  // jendela foto: foto lama tetap, foto baru tumbuh dari tengah
-  if (prevEv && prevEv.kind === 'foto' && s - ev.t < 0.9) photoBlob(prevEv.foto, 960, 470, 760, 400, s, 1, prevEv.foto);
-  if (ev.kind === 'foto') photoBlob(ev.foto, 960, 470, 760, 400, s, prevEv && prevEv.kind === 'foto' ? clamp(spring(s - ev.t, 8, 0.45), 0, 1.04) : spring(s - ev.t, 9, 0.4), ev.foto);
-  // gelap lembut di belakang teks agar terbaca
-  const g = ctx.createRadialGradient(960, 560, 50, 960, 560, 820);
-  g.addColorStop(0, 'rgba(22,18,63,0.55)'); g.addColorStop(0.55, 'rgba(22,18,63,0.25)'); g.addColorStop(1, 'rgba(22,18,63,0)');
-  ctx.save(); ctx.scale(1, 0.55); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H / 0.55); ctx.restore();
-  rays(205, 210, -0.9, 60, pl); rays(1715, 210, 0.9, 60, pl);
-  drawMascots(s, ev);
+  const since = s - ev.t;
+  if (prevEv && since < 0.9) {
+    if (prevEv.kind === 'foto') photoBlob(prevEv.foto, PX, PY, PRX, PRY, s, ev.kind === 'houses' ? 1 - ease(since / 0.4) : 1, prevEv.foto);
+    else if (prevEv.kind === 'houses') houseCards(prevEv, s, clamp(since / 0.5, 0, 1));
+  }
+  if (ev.kind === 'foto') photoBlob(ev.foto, PX, PY, PRX, PRY, s, prevEv && prevEv.kind === 'foto' ? clamp(spring(since, 8, 0.45), 0, 1.04) : spring(since - 0.2, 9, 0.4), ev.foto);
+  else if (ev.kind === 'houses') houseCards(ev, s);
+  rays(PX - PRX - 40, PY - PRY + 60, -0.9, 60, pl); rays(PX + PRX + 40, PY - PRY + 60, 0.9, 60, pl);
+  drawMascots(s, null);
   floatingNotes(s, 0.8);
 }
 
+let KEY = null; // nama house yang baru dinyanyikan (lompatan maskot)
 // ================= Frame =================
 function draw(f) {
   const s = f / FPS;
   const pl = pulse(s), sc = sceneAt(s) || SCENES[SCENES.length - 1];
   const i = evIndex(s), ev = EV[i], prevEv = i > 0 ? EV[i - 1] : ev;
-  drawBackground(s, ev, prevEv);
+  const ti = thIndex(s), th = TH[ti], thPrev = ti > 0 ? TH[ti - 1] : th;
+  KEY = th.key && s - th.t < 0.8 ? th : null;
+  drawBackground(s, th, thPrev);
   bunting(s);
   [[110, 300, 40], [1810, 300, 36], [80, 700, 30], [1840, 690, 42]].forEach(([x, y, r], k) => star(x + Math.sin(s + k) * 8, y + Math.cos(s * 0.8 + k) * 8, r * (1 + pl * 0.2), s * 0.3 * (k % 2 ? 1 : -1) + k));
   for (let k = 0; k < 10; k++) sparkle(hash(k + 20) * W, 150 + hash(k + 40) * 650, 14 + hash(k) * 12, Math.max(0, Math.sin(s * 2 + k * 1.7)));
@@ -556,13 +597,13 @@ function draw(f) {
   else if (sc.jenis === 'interlude') drawInterlude(s, sc, ev, pl);
   else drawOutro(s, sc, ev, pl);
 
-  drawWaves(s, TEMA[ev.tema], pl);
+  drawWaves(s, TEMA[th.tema], pl);
   bubbles(s);
   if (inSong) {
     const cur = LINES.filter(l => s >= l.show && s < l.hide);
     const reff = cur.some(l => l.id >= 11);
     confetti(s, reff ? 0.85 : 0);
-    logoBadge(1760, 150, 170, 1, 0.04);
+    logoBadge(1815, 140, 125, 1, 0.04);
     cur.forEach(l => { drawLyric(l, s); drawNextHint(l, s); });
   }
 }
