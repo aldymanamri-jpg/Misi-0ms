@@ -7,8 +7,9 @@ html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:auto}
 </style>
 </head><body>
 <canvas id="c" width="1920" height="1080"></canvas>
-<!-- Lirik, timeline, dan foto ada di assets/ (tidak di-commit). -->
+<!-- Lirik, waktu, foto, logo dan audio ada di assets/ (tidak di-commit karena repo publik). -->
 <script src="assets/lirik.js"></script>
+<script src="assets/timing.js"></script>
 <script>
 'use strict';
 const W = 1920, H = 1080, FPS = 30;
@@ -17,162 +18,175 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const easeIn = t => Math.pow(clamp(t, 0, 1), 2);
-// pegas teredam: 0 -> 1 dengan overshoot (rasa "cair")
 const spring = (t, k = 9, z = 0.32) => t <= 0 ? 0 : 1 - Math.exp(-z * k * t) * Math.cos(k * Math.sqrt(1 - z * z) * t);
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
-// ---------- Palet house ----------
 const TEMA = {
   sparta:    { main: '#E3262B', dark: '#7E0B12', light: '#FF6B4A', acc: '#FFC21A' },
   ninja:     { main: '#1E5FD8', dark: '#0A2470', light: '#4FA3FF', acc: '#FFC21A' },
-  apache:    { main: '#FFB800', dark: '#C25E00', light: '#FFE066', acc: '#E3262B' },
+  apache:    { main: '#FFB000', dark: '#C25E00', light: '#FFE066', acc: '#E3262B' },
   musketeer: { main: '#2E9E40', dark: '#0D4F1E', light: '#7BD44E', acc: '#FFC21A' },
 };
+const HOUSES = ['sparta', 'ninja', 'apache', 'musketeer'];
+const FOTO_TEMA = { 13: 'sparta', 19: 'sparta', 14: 'ninja', 20: 'ninja', 15: 'apache', 21: 'apache', 16: 'musketeer', 22: 'musketeer' };
 const NAVY = '#16123F', YEL = '#FFD21F', WHITE = '#FFFFFF';
+const L = window.LIRIK, T = window.TIMING;
+const BEAT = 60 / L.bpm;
 
-// ---------- Timeline ----------
-const L = window.LIRIK;
-const SYL_OVR = { life: 1, house: 1, camp: 1, merry: 2, musketeer: 3, miss: 1 };
+// ================= Timeline =================
+const SYL_OVR = { life: 1, house: 1, camp: 1, merry: 2, musketeer: 3, miss: 1, yaitu: 3 };
 function syl(w) {
   const k = w.toLowerCase().replace(/[^a-z]/g, '');
   if (SYL_OVR[k]) return SYL_OVR[k];
   return Math.max(1, (k.match(/[aiueo]+/g) || []).length);
 }
-const BEAT = 60 / L.bpm;
-let tcur = L.intro;
-const LINES = L.baris.map((b, i) => {
-  const words = b.text.split(/\s+/).map(raw => ({ raw, w: syl(raw) + (/…|\.\.\./.test(raw) ? 2 : 0) }));
-  const total = words.reduce((a, w) => a + w.w, 0);
-  const d = b.d ?? Math.max(2.8, total * 0.27 + 1.0);
-  const t = b.t ?? tcur;
-  tcur = t + d + L.jeda;
-  // kata dinyanyikan di 82% awal durasi, sebanding suku kata
-  let acc = 0; const sing = d * 0.82;
-  words.forEach(w => { w.t0 = t + acc / total * sing; acc += w.w; w.t1 = t + acc / total * sing; });
-  const keys = (b.kunci || []).map(k => {
-    const wi = words.findIndex(w => w.raw.replace(/[^\p{L}]/gu, '') === k.kata);
-    return { ...k, t: wi >= 0 ? words[wi].t0 : t };
+// progres nyanyian (0..1) -> waktu, dari kurva highlight karaoke
+function makeMap(segs) {
+  const w = segs.map(c => Math.max(0.2, c[c.length - 1][0] - c[0][0]));
+  const W_ = w.reduce((a, b) => a + b, 0);
+  return P => {
+    let acc = 0;
+    for (let i = 0; i < segs.length; i++) {
+      const lo = acc / W_, hi = (acc + w[i]) / W_;
+      if (P <= hi || i === segs.length - 1) {
+        const f = clamp((P - lo) / (hi - lo), 0, 1), c = segs[i];
+        if (f <= c[0][1]) return c[0][0];
+        for (let j = 1; j < c.length; j++) if (c[j][1] >= f) {
+          const [t0, f0] = c[j - 1], [t1, f1] = c[j];
+          return f1 > f0 ? lerp(t0, t1, (f - f0) / (f1 - f0)) : t0;
+        }
+        return c[c.length - 1][0];
+      }
+      acc += w[i];
+    }
+  };
+}
+const LINES = []; // tiap baris yang tampil
+T.forEach((oc, oi) => {
+  const fotos = L.foto[oi] || [1];
+  const toP = makeMap(oc.segs);
+  const items = oc.ids.map(id => {
+    const b = L.baris[id];
+    const words = b.text.split(/\s+/).map(raw => ({ raw, w: syl(raw) + (/…/.test(raw) ? 1.5 : 0) }));
+    return { b, id, words, sum: words.reduce((a, x) => a + x.w, 0) };
   });
-  return { ...b, i, t, d, words, keys };
+  const total = items.reduce((a, x) => a + x.sum, 0);
+  let acc = 0;
+  items.forEach((it, k) => {
+    it.words.forEach(w => { w.t0 = toP(acc / total); acc += w.w; w.t1 = toP(acc / total); });
+    const line = { id: it.id, text: it.b.text, words: it.words, tema: it.b.tema, oi,
+      t: it.words[0].t0, e: it.words[it.words.length - 1].t1, keys: [] };
+    // foto: kalau satu kemunculan berisi 2 baris, masing-masing dapat 1 foto
+    line.foto = oc.ids.length > 1 ? fotos[k] ?? fotos[0] : fotos[0];
+    if (it.b.kunci) it.b.kunci.forEach((kata, j) => {
+      const w = it.words.find(x => x.raw.replace(/[^\p{L}]/gu, '') === kata);
+      const f = fotos[j] ?? fotos[0];
+      line.keys.push({ t: w ? w.t0 : line.t, foto: f, tema: FOTO_TEMA[f] || kata.toLowerCase() });
+    });
+    LINES.push(line);
+  });
 });
-const END = LINES[LINES.length - 1].t + LINES[LINES.length - 1].d + 0.3;
-const TOTAL = Math.ceil((END + L.outro) * FPS);
+LINES.forEach((l, i) => {
+  const nx = LINES[i + 1];
+  l.show = l.t - 0.55;
+  l.hide = nx && nx.t - l.e < 4 ? nx.t - 0.45 : l.e + 1.3;
+  l.next = nx && nx.t - l.e < 4 ? nx : null;
+});
+const SCENES = L.adegan;
+const DUR = SCENES[SCENES.length - 1].selesai;
+const TOTAL = Math.floor(DUR * FPS);
 window.TOTAL = TOTAL;
 
-// Urutan peristiwa "tema" (warna latar) dan "foto"
-const EVENTS = [];
-EVENTS.push({ t: 0, tema: 'sparta', foto: null });
-LINES.forEach(l => {
-  EVENTS.push({ t: l.t - 0.15, tema: l.tema, foto: l.foto, line: l.i });
-  l.keys.forEach(k => EVENTS.push({ t: k.t - 0.05, tema: k.tema, foto: [k.foto], line: l.i, key: true }));
+// Peristiwa visual: tiap peristiwa = {t, foto, tema, kind}
+const EV = [];
+SCENES.forEach(sc => {
+  if (sc.jenis === 'intro') EV.push({ t: sc.mulai, kind: 'camp', tema: 'sparta' });
+  else if (sc.jenis === 'interlude') {
+    EV.push({ t: sc.mulai, kind: 'camp', tema: 'sparta' });
+    const n = sc.foto.length; if (n) { const st = sc.mulai + 7, per = (sc.selesai - st) / n;
+      sc.foto.forEach((f, i) => EV.push({ t: st + i * per, kind: 'foto', foto: f, tema: FOTO_TEMA[f] || 'sparta' })); }
+  } else if (sc.jenis === 'outro') {
+    sc.foto.forEach((f, i) => EV.push({ t: sc.mulai + i * 3.2, kind: 'foto', foto: f, tema: FOTO_TEMA[f] || 'sparta' }));
+    EV.push({ t: sc.mulai + sc.foto.length * 3.2 + 2.5, kind: 'end', tema: 'sparta' });
+  }
 });
-EVENTS.push({ t: END, tema: 'sparta', foto: 'outro' });
-EVENTS.sort((a, b) => a.t - b.t);
-const evAt = s => { let e = EVENTS[0], idx = 0; EVENTS.forEach((x, i) => { if (x.t <= s) { e = x; idx = i; } }); return [e, idx]; };
+LINES.forEach(l => {
+  EV.push({ t: l.show, kind: 'foto', foto: l.foto, tema: FOTO_TEMA[l.foto] || l.tema });
+  l.keys.forEach(k => EV.push({ t: k.t - 0.08, kind: 'foto', foto: k.foto, tema: k.tema, key: true }));
+});
+EV.sort((a, b) => a.t - b.t);
+// buang peristiwa foto yang sama berturut-turut
+for (let i = EV.length - 1; i > 0; i--) if (EV[i].kind === 'foto' && EV[i - 1].kind === 'foto' && EV[i].foto === EV[i - 1].foto) EV.splice(i, 1);
+function evIndex(s) { let lo = 0; for (let i = 0; i < EV.length; i++) if (EV[i].t <= s) lo = i; else break; return lo; }
+const sceneAt = s => SCENES.find(sc => s >= sc.mulai && s < sc.selesai);
 
-// ---------- Aset ----------
+// ================= Aset =================
 const IMG = {}; const loads = [];
 function load(key, src) { loads.push(new Promise(r => { const im = new Image(); im.onload = () => { IMG[key] = im; r(); }; im.onerror = () => { console.error('gagal muat', src); r(); }; im.src = src; })); }
-for (let i = 1; i <= 16; i++) load(i, `assets/foto/${String(i).padStart(2, '0')}.jpg`);
+for (let i = 1; i <= 23; i++) load(i, `assets/foto/${String(i).padStart(2, '0')}.jpg`);
 load('logo', 'assets/logo.png');
 window.READY = Promise.all([...loads, document.fonts.load('100px Lilita'), document.fonts.load('700 40px Fredoka')]);
 
-// ---------- Latar cair ----------
+// ================= Ketukan =================
+function beatPhase(s, div = 1) { const b = BEAT / div; return (((s - L.beat0) % b) + b) % b / b; }
+const pulse = (s, div = 1) => Math.exp(-beatPhase(s, div) * 6);
+const bounce = (s, div = 1) => Math.abs(Math.sin(beatPhase(s, div) * Math.PI));
+
+// ================= Latar cair =================
 const lo = document.createElement('canvas'); lo.width = 192; lo.height = 108; const lx = lo.getContext('2d');
+const lo2 = document.createElement('canvas'); lo2.width = 192; lo2.height = 108; const lx2 = lo2.getContext('2d');
 function paintLiquid(c, tm, s, seed) {
-  const w = 192, h = 108;
-  c.fillStyle = tm.main; c.fillRect(0, 0, w, h);
-  const blobs = [[tm.dark, 0.9, 70], [tm.light, 0.75, 55], [tm.dark, 0.7, 60], [tm.acc, 0.35, 35], ['#ffffff', 0.18, 40], [tm.light, 0.6, 45]];
-  blobs.forEach(([col, a, r], i) => {
-    const x = w * (0.5 + 0.42 * Math.sin(s * (0.13 + i * 0.03) + i * 2.1 + seed));
-    const y = h * (0.5 + 0.40 * Math.cos(s * (0.11 + i * 0.025) + i * 1.3 + seed));
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, col); g.addColorStop(1, col + '00');
-    c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.globalAlpha = 1; c.fillStyle = tm.main; c.fillRect(0, 0, 192, 108);
+  [[tm.dark, 0.9, 70], [tm.light, 0.75, 55], [tm.dark, 0.7, 60], [tm.acc, 0.3, 35], ['#ffffff', 0.18, 40], [tm.light, 0.6, 45]].forEach(([col, a, r], i) => {
+    const x = 192 * (0.5 + 0.42 * Math.sin(s * (0.13 + i * 0.03) + i * 2.1 + seed));
+    const y = 108 * (0.5 + 0.40 * Math.cos(s * (0.11 + i * 0.025) + i * 1.3 + seed));
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col + '00');
+    c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, 0, 192, 108);
   });
   c.globalAlpha = 1;
 }
-const lo2 = document.createElement('canvas'); lo2.width = 192; lo2.height = 108; const lx2 = lo2.getContext('2d');
-function wobblyCircle(c, cx, cy, r, s) {
+function blobPath(c, cx, cy, rx, ry, s, amt = 1) {
   c.beginPath();
-  for (let a = 0; a <= 64; a++) {
-    const th = a / 64 * Math.PI * 2;
-    const rr = r * (1 + 0.08 * Math.sin(th * 5 + s * 4) + 0.05 * Math.sin(th * 9 - s * 6));
-    const x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr;
+  for (let a = 0; a <= 72; a++) {
+    const th = a / 72 * Math.PI * 2;
+    const k = 1 + amt * (0.035 * Math.sin(th * 3 + s * 1.3) + 0.025 * Math.sin(th * 5 - s * 1.9) + 0.015 * Math.sin(th * 8 + s * 2.6));
+    const x = cx + Math.cos(th) * rx * k, y = cy + Math.sin(th) * ry * k;
     a ? c.lineTo(x, y) : c.moveTo(x, y);
   }
   c.closePath();
 }
-function drawBackground(s) {
-  const [ev, idx] = evAt(s);
-  const prev = idx > 0 ? EVENTS[idx - 1] : ev;
-  const p = clamp((s - ev.t) / 0.7, 0, 1);
+function drawBackground(s, ev, prev) {
+  const p = clamp((s - ev.t) / 0.8, 0, 1);
   paintLiquid(lx, TEMA[prev.tema], s, 0);
   if (p < 1 && prev.tema !== ev.tema) {
     paintLiquid(lx2, TEMA[ev.tema], s, 1.7);
-    lx.save(); wobblyCircle(lx, 96 + 40 * Math.sin(idx * 2.3), 54, ease(p) * 130, s); lx.clip();
-    lx.drawImage(lo2, 0, 0); lx.restore();
+    lx.save(); blobPath(lx, 96, 54, ease(p) * 130, ease(p) * 130, s * 3, 3); lx.clip(); lx.drawImage(lo2, 0, 0); lx.restore();
   } else paintLiquid(lx, TEMA[ev.tema], s, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(lo, 0, 0, W, H);
-  // pola titik halftone halus
   ctx.fillStyle = 'rgba(255,255,255,0.07)';
   for (let y = 20; y < H; y += 44) for (let x = (y / 44 % 2) * 22; x < W; x += 44) {
     const r = 2 + 2.2 * (0.5 + 0.5 * Math.sin(x * 0.004 + y * 0.003 + s * 0.8));
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
-  // vinyet
-  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.0);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.38)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  return [ev, prev, p];
 }
 
-// ---------- Gelombang bawah (pita cair seperti poster) ----------
-function drawWaves(s, tm, pulse) {
-  const bands = [
-    { col: YEL, base: 960, amp: 22, f: 0.0042, sp: 1.1, ph: 0 },
-    { col: tm.dark, base: 990, amp: 18, f: 0.0055, sp: -1.4, ph: 2 },
-    { col: '#1E5FD8', base: 1030, amp: 16, f: 0.0048, sp: 1.7, ph: 4 },
-  ];
-  bands.forEach(b => {
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 16) {
-      const y = b.base - pulse * 10 + Math.sin(x * b.f + s * b.sp + b.ph) * b.amp + Math.sin(x * b.f * 2.3 - s * b.sp * 0.7) * b.amp * 0.4;
-      ctx.lineTo(x, y);
-    }
-    ctx.lineTo(W, H); ctx.closePath();
-    ctx.fillStyle = b.col; ctx.fill();
-    ctx.lineWidth = 6; ctx.strokeStyle = NAVY; ctx.stroke();
-  });
-  // gelembung naik
-  for (let i = 0; i < 14; i++) {
-    const life = 5 + hash(i) * 4, ph = (s + hash(i + 9) * life) % life, u = ph / life;
-    const x = hash(i + 3) * W + Math.sin(s * 1.5 + i) * 20, y = 1000 - u * 520;
-    const r = 6 + hash(i + 5) * 14;
-    ctx.globalAlpha = (1 - u) * 0.55; ctx.lineWidth = 3; ctx.strokeStyle = WHITE;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.2, 0, 7); ctx.fillStyle = WHITE; ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-// ---------- Ilustrasi kecil ----------
+// ================= Ilustrasi =================
 function star(x, y, r, rot, fill = YEL) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath();
   for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.48 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-  ctx.closePath(); ctx.lineJoin = 'round';
-  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = Math.max(3, r * 0.14); ctx.strokeStyle = NAVY; ctx.stroke(); ctx.restore();
+  ctx.closePath(); ctx.lineJoin = 'round'; ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = Math.max(3, r * 0.14); ctx.strokeStyle = NAVY; ctx.stroke(); ctx.restore();
 }
 function sparkle(x, y, r, a) {
+  if (a <= 0) return;
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = WHITE; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, rr = i % 2 ? r * 0.18 : r; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
   ctx.closePath(); ctx.fill(); ctx.restore();
 }
-function rays(x, y, ang, len, pulse) {
+function rays(x, y, ang, len, p) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.lineCap = 'round';
   [-0.45, 0, 0.45].forEach((d, i) => {
-    const l = len * (i === 1 ? 1 : 0.75) * (0.85 + pulse * 0.35);
+    const l = len * (i === 1 ? 1 : 0.75) * (0.8 + p * 0.4);
     ctx.save(); ctx.rotate(d);
     ctx.strokeStyle = NAVY; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -18 - l); ctx.stroke();
     ctx.strokeStyle = YEL; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -18 - l); ctx.stroke();
@@ -180,12 +194,19 @@ function rays(x, y, ang, len, pulse) {
   });
   ctx.restore();
 }
+function note(x, y, sz, rot, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = 'round';
+  ctx.fillStyle = col; ctx.strokeStyle = NAVY; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(0, 0, sz * 0.55, sz * 0.4, -0.4, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillRect(sz * 0.4, -sz * 1.6, sz * 0.16, sz * 1.6); ctx.strokeRect(sz * 0.4, -sz * 1.6, sz * 0.16, sz * 1.6);
+  ctx.beginPath(); ctx.moveTo(sz * 0.56, -sz * 1.6); ctx.quadraticCurveTo(sz * 1.2, -sz * 1.3, sz * 0.9, -sz * 0.8); ctx.lineWidth = 6; ctx.stroke();
+  ctx.restore();
+}
 function plane(s) {
-  const per = 9, u = (s % per) / per; if (u > 0.55) return;
-  const k = u / 0.55;
-  const px = t => lerp(-150, W + 150, t), py = t => 150 + Math.sin(t * Math.PI * 2) * 60 - t * 40;
+  const per = 11, u = (s % per) / per; if (u > 0.5) return;
+  const k = u / 0.5, px = t => lerp(-150, W + 150, t), py = t => 120 + Math.sin(t * Math.PI * 2) * 50 - t * 30;
   ctx.save(); ctx.setLineDash([16, 14]); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.beginPath(); for (let t = Math.max(0, k - 0.3); t <= k; t += 0.01) { t === Math.max(0, k - 0.3) ? ctx.moveTo(px(t), py(t)) : ctx.lineTo(px(t), py(t)); } ctx.stroke();
+  ctx.beginPath(); const t0 = Math.max(0, k - 0.3); for (let t = t0; t <= k; t += 0.01) t === t0 ? ctx.moveTo(px(t), py(t)) : ctx.lineTo(px(t), py(t)); ctx.stroke();
   ctx.setLineDash([]);
   const x = px(k), y = py(k), a = Math.atan2(py(k + 0.01) - y, px(k + 0.01) - x);
   ctx.translate(x, y); ctx.rotate(a); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = NAVY;
@@ -193,278 +214,362 @@ function plane(s) {
   ctx.fillStyle = '#DDE6F5'; ctx.beginPath(); ctx.moveTo(46, 0); ctx.lineTo(-18, 0); ctx.lineTo(-26, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
+// bendera segitiga warna-warni di atas
+function bunting(s, y0 = 30) {
+  const cols = ['#E3262B', '#1E5FD8', '#FFB000', '#2E9E40'];
+  [[-40, W * 0.52, 0], [W * 0.48, W + 40, 1]].forEach(([x0, x1, side]) => {
+    const sag = 70 + Math.sin(s * 1.2 + side) * 8, yy = t => y0 + Math.sin(t * Math.PI) * sag;
+    ctx.strokeStyle = NAVY; ctx.lineWidth = 5; ctx.beginPath();
+    for (let t = 0; t <= 1; t += 0.02) { const x = lerp(x0, x1, t); t ? ctx.lineTo(x, yy(t)) : ctx.moveTo(x, yy(t)); } ctx.stroke();
+    const n = 9;
+    for (let i = 1; i < n; i++) {
+      const t = i / n, x = lerp(x0, x1, t), y = yy(t), sw = Math.sin(s * 3 + i + side * 2) * 0.12;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(sw); ctx.fillStyle = cols[(i + side) % 4];
+      ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(30, 0); ctx.lineTo(0, 62); ctx.closePath(); ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+    }
+  });
+}
+// Maskot jeli house (desain sendiri): badan bulat + aksesori
+function mascot(kind, x, y, r, s, hop = 0, look = 0) {
+  const tm = TEMA[kind];
+  const b = bounce(s + hash(HOUSES.indexOf(kind)) * 0.3, 1);
+  const jump = hop;
+  const sq = 1 + (1 - b) * 0.12 - jump * 0.1, st = 1 - (1 - b) * 0.1 + jump * 0.12;
+  const yy = y - b * r * 0.35 - jump * r * 1.4;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(22,18,63,0.35)'; ctx.beginPath(); ctx.ellipse(0, 4, r * 0.9 * (1.1 - b * 0.2 - jump * 0.3), r * 0.18, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.translate(x, yy); ctx.rotate(Math.sin(s * 2 + x) * 0.06 + look * 0.1); ctx.scale(sq, st);
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, r * 0.1); ctx.strokeStyle = NAVY;
+  // badan jeli
+  ctx.fillStyle = tm.main; ctx.beginPath();
+  ctx.moveTo(-r, 0); ctx.bezierCurveTo(-r, -r * 1.35, r, -r * 1.35, r, 0); ctx.bezierCurveTo(r, r * 0.25, -r, r * 0.25, -r, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-r * 0.45, -r * 0.75, r * 0.18, r * 0.28, -0.5, 0, 7); ctx.fill();
+  // mata berkedip
+  const blink = (s * 0.7 + hash(x)) % 3 < 0.12 ? 0.15 : 1;
+  [-1, 1].forEach(d => {
+    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(d * r * 0.33, -r * 0.5, r * 0.2, r * 0.25 * blink, 0, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.06; ctx.stroke();
+    if (blink > 0.5) { ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(d * r * 0.33 + look * r * 0.07, -r * 0.47, r * 0.1, 0, 7); ctx.fill(); }
+  });
+  // mulut bernyanyi
+  const open = 0.3 + b * 0.7;
+  ctx.fillStyle = '#5B0A1A'; ctx.beginPath(); ctx.ellipse(0, -r * 0.13, r * 0.17, r * 0.13 * open + 2, 0, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.06; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,120,140,0.6)'; [-1, 1].forEach(d => { ctx.beginPath(); ctx.ellipse(d * r * 0.62, -r * 0.25, r * 0.12, r * 0.07, 0, 0, 7); ctx.fill(); });
+  ctx.lineWidth = Math.max(4, r * 0.09);
+  if (kind === 'sparta') { // jambul helm
+    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.95); ctx.quadraticCurveTo(0, -r * 1.9, r * 0.65, -r * 0.92); ctx.quadraticCurveTo(0, -r * 1.25, -r * 0.5, -r * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (kind === 'ninja') { // ikat kepala berkibar
+    ctx.fillStyle = NAVY; ctx.fillRect(-r * 0.95, -r * 0.92, r * 1.9, r * 0.2);
+    const fl = Math.sin(s * 8) * r * 0.1;
+    ctx.beginPath(); ctx.moveTo(r * 0.85, -r * 0.85); ctx.quadraticCurveTo(r * 1.3, -r * 1.0 + fl, r * 1.6, -r * 0.7 + fl); ctx.lineTo(r * 1.45, -r * 0.55 + fl); ctx.quadraticCurveTo(r * 1.2, -r * 0.8, r * 0.85, -r * 0.72); ctx.fill();
+  } else if (kind === 'apache') { // bulu
+    ctx.save(); ctx.translate(r * 0.1, -r * 1.0); ctx.rotate(0.25 + Math.sin(s * 3) * 0.08);
+    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * 0.3, -r * 0.5, 0, -r * 0.95); ctx.quadraticCurveTo(-r * 0.3, -r * 0.5, 0, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.moveTo(0, -r * 0.6); ctx.quadraticCurveTo(r * 0.15, -r * 0.78, 0, -r * 0.95); ctx.quadraticCurveTo(-r * 0.15, -r * 0.78, 0, -r * 0.6); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#E3262B'; ctx.fillRect(-r * 0.95, -r * 0.95, r * 1.9, r * 0.14);
+  } else { // topi lebar berbulu
+    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(0, -r * 0.92, r * 1.15, r * 0.2, -0.08, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r * 0.55, -r * 0.95); ctx.quadraticCurveTo(-r * 0.5, -r * 1.55, 0, -r * 1.55); ctx.quadraticCurveTo(r * 0.5, -r * 1.55, r * 0.55, -r * 0.95); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(r * 0.3, -r * 1.3); ctx.quadraticCurveTo(r * 1.2, -r * 2.0 + Math.sin(s * 4) * r * 0.1, r * 1.1, -r * 1.1); ctx.quadraticCurveTo(r * 0.8, -r * 1.5, r * 0.3, -r * 1.3); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function tent(x, y, sc, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = NAVY;
+  ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.moveTo(-170, 0); ctx.lineTo(0, -210); ctx.lineTo(170, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FF6B4A'; ctx.beginPath(); ctx.moveTo(0, -210); ctx.lineTo(170, 0); ctx.lineTo(60, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.moveTo(-55, 0); ctx.lineTo(0, -120); ctx.lineTo(55, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(0, -120); ctx.lineTo(48, 0); ctx.lineTo(20, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -210); ctx.lineTo(0, -270); ctx.stroke();
+  ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(0, -270); ctx.quadraticCurveTo(40, -262 + Math.sin(s * 4) * 6, 70, -250); ctx.lineTo(0, -232); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function campfire(x, y, sc, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = NAVY;
+  const g = ctx.createRadialGradient(0, -60, 10, 0, -60, 260); g.addColorStop(0, 'rgba(255,210,60,0.45)'); g.addColorStop(1, 'rgba(255,210,60,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -60, 260, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8B4A1E'; [[-0.35], [0.35]].forEach(([r]) => { ctx.save(); ctx.rotate(r); ctx.beginPath(); ctx.roundRect(-90, -16, 180, 32, 14); ctx.fill(); ctx.stroke(); ctx.restore(); });
+  [['#E3262B', 1], ['#FFB000', 0.72], ['#FFE45C', 0.45]].forEach(([c, k], i) => {
+    ctx.fillStyle = c; ctx.beginPath();
+    const h = 170 * k * (1 + Math.sin(s * 9 + i) * 0.08), w = 75 * k;
+    ctx.moveTo(-w, -10);
+    ctx.bezierCurveTo(-w * 1.1, -h * 0.5, -w * 0.2 + Math.sin(s * 7 + i) * 10, -h * 0.7, Math.sin(s * 6 + i) * 14, -h);
+    ctx.bezierCurveTo(w * 0.3 + Math.sin(s * 8) * 8, -h * 0.65, w * 1.1, -h * 0.45, w, -10);
+    ctx.closePath(); ctx.fill(); if (i === 0) ctx.stroke();
+  });
+  for (let i = 0; i < 6; i++) { const u = (s * 0.8 + hash(i)) % 1; ctx.fillStyle = `rgba(255,220,90,${1 - u})`; ctx.beginPath(); ctx.arc(Math.sin(i * 3 + s * 2) * 40 * u, -150 - u * 200, 6 * (1 - u) + 2, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function hills(s) {
+  [['#2E9E40', 820, 60, 0.0016, 0.2], ['#7BD44E', 870, 40, 0.0023, -0.3]].forEach(([c, base, amp, f, sp]) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, base + Math.sin(x * f + s * sp) * amp + Math.sin(x * f * 2.7) * amp * 0.4);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = NAVY; ctx.stroke();
+  });
+}
+function drawWaves(s, tm, p) {
+  [{ col: YEL, base: 975, amp: 20, f: 0.0042, sp: 1.1, ph: 0 }, { col: tm.dark, base: 1005, amp: 16, f: 0.0055, sp: -1.4, ph: 2 }, { col: '#1E5FD8', base: 1042, amp: 14, f: 0.0048, sp: 1.7, ph: 4 }].forEach(b => {
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 16) ctx.lineTo(x, b.base - p * 8 + Math.sin(x * b.f + s * b.sp + b.ph) * b.amp + Math.sin(x * b.f * 2.3 - s * b.sp * 0.7) * b.amp * 0.4);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = b.col; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = NAVY; ctx.stroke();
+  });
+}
+function bubbles(s) {
+  for (let i = 0; i < 14; i++) {
+    const life = 5 + hash(i) * 4, u = ((s + hash(i + 9) * life) % life) / life;
+    const x = hash(i + 3) * W + Math.sin(s * 1.5 + i) * 20, y = 1000 - u * 600, r = 6 + hash(i + 5) * 14;
+    ctx.globalAlpha = (1 - u) * 0.55; ctx.lineWidth = 3; ctx.strokeStyle = WHITE;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.2, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 function confetti(s, amt) {
   if (amt <= 0) return;
   const cols = ['#E3262B', '#1E5FD8', '#FFC21A', '#2E9E40', '#FFFFFF'];
-  for (let i = 0; i < 70; i++) {
-    const sp = 120 + hash(i) * 160, y = ((s * sp + hash(i + 1) * 1400) % 1300) - 100;
-    const x = hash(i + 2) * W + Math.sin(s * 2 + i) * 40;
-    ctx.save(); ctx.globalAlpha = amt; ctx.translate(x, y); ctx.rotate(s * (2 + hash(i + 4) * 4) + i);
-    ctx.scale(1, Math.cos(s * 5 + i)); ctx.fillStyle = cols[i % 5]; ctx.fillRect(-9, -5, 18, 10); ctx.restore();
+  for (let i = 0; i < 60; i++) {
+    const sp = 120 + hash(i) * 160, y = ((s * sp + hash(i + 1) * 1400) % 1300) - 100, x = hash(i + 2) * W + Math.sin(s * 2 + i) * 40;
+    ctx.save(); ctx.globalAlpha = amt; ctx.translate(x, y); ctx.rotate(s * (2 + hash(i + 4) * 4) + i); ctx.scale(1, Math.cos(s * 5 + i));
+    ctx.fillStyle = cols[i % 5]; ctx.fillRect(-9, -5, 18, 10); ctx.restore();
   }
 }
-// Lambang house (ikon sederhana buatan sendiri)
-function emblem(kind, x, y, r, sc) {
-  if (sc <= 0.01) return;
-  const tm = TEMA[kind];
-  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(Math.sin(sc * 3) * 0.08);
-  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(6, 8, r, 0, 7); ctx.fill();
-  ctx.fillStyle = tm.main; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-  ctx.lineWidth = 8; ctx.strokeStyle = WHITE; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = NAVY;
-  ctx.beginPath(); ctx.arc(0, 0, r + 6, 0, 7); ctx.stroke();
-  ctx.fillStyle = WHITE; ctx.strokeStyle = NAVY; ctx.lineWidth = 5; ctx.lineJoin = 'round';
-  const u = r / 70;
-  ctx.scale(u, u);
-  if (kind === 'sparta') { // helm berjambul
-    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(-34, -30); ctx.quadraticCurveTo(0, -78, 34, -30); ctx.lineTo(20, -24); ctx.quadraticCurveTo(0, -50, -20, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.moveTo(-30, -22); ctx.quadraticCurveTo(0, -46, 30, -22); ctx.lineTo(30, 30); ctx.lineTo(12, 40); ctx.lineTo(12, 4); ctx.lineTo(-12, 4); ctx.lineTo(-12, 40); ctx.lineTo(-30, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (kind === 'ninja') { // shuriken
-    ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? 14 : 44; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.fill();
-  } else if (kind === 'apache') { // bulu
-    ctx.rotate(-0.5); ctx.beginPath(); ctx.moveTo(0, -48); ctx.quadraticCurveTo(26, -10, 4, 34); ctx.lineTo(-4, 34); ctx.quadraticCurveTo(-26, -10, 0, -48); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.moveTo(-10, -18); ctx.lineTo(10, -18); ctx.lineTo(12, -6); ctx.lineTo(-12, -6); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, 50); ctx.stroke();
-  } else { // musketeer: topi lebar berbulu
-    ctx.beginPath(); ctx.ellipse(0, 18, 50, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-26, 16); ctx.quadraticCurveTo(-24, -26, 0, -26); ctx.quadraticCurveTo(24, -26, 26, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(10, -20); ctx.quadraticCurveTo(50, -50, 40, -6); ctx.quadraticCurveTo(30, -26, 10, -20); ctx.fill(); ctx.stroke();
+function floatingNotes(s, amt) {
+  const cols = [YEL, WHITE, '#4FA3FF', '#7BD44E'];
+  for (let i = 0; i < 8; i++) {
+    const life = 4 + hash(i + 50) * 2, u = ((s + hash(i + 60) * life) % life) / life;
+    const x = (i % 2 ? 1650 : 270) + (hash(i + 70) - 0.5) * 300 + Math.sin(s * 2 + i) * 30, y = 900 - u * 520;
+    ctx.save(); ctx.globalAlpha = amt * Math.sin(u * Math.PI); note(x, y, 22 + hash(i) * 10, Math.sin(s * 3 + i) * 0.3, cols[i % 4]); ctx.restore();
   }
+}
+
+// ================= Jendela foto cair =================
+function photoBlob(key, cx, cy, rx, ry, s, grow, seed) {
+  const im = IMG[key]; if (!im || grow <= 0.01) return;
+  const gx = rx * grow, gy = ry * grow;
+  ctx.save();
+  blobPath(ctx, cx + 14, cy + 18, gx, gy, s + seed, 1); ctx.fillStyle = 'rgba(22,18,63,0.45)'; ctx.fill();
+  blobPath(ctx, cx, cy, gx + 16, gy + 16, s + seed, 1); ctx.fillStyle = WHITE; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = NAVY; ctx.stroke();
+  blobPath(ctx, cx, cy, gx, gy, s + seed, 1); ctx.clip();
+  const ar = im.width / im.height, bw = rx * 2.2, bh = ry * 2.2;
+  let w = bw, h = w / ar; if (h < bh) { h = bh; w = h * ar; }
+  const z = 1.0 + 0.06 * (0.5 + 0.5 * Math.sin(s * 0.3 + seed)), dx = Math.sin(s * 0.2 + seed * 3) * 30, dy = Math.cos(s * 0.17 + seed) * 18;
+  ctx.drawImage(im, cx - w * z / 2 + dx, cy - h * z / 2 + dy, w * z, h * z);
   ctx.restore();
 }
 
-// ---------- Kartu foto ----------
-function photoCard(key, cx, cy, maxW, maxH, rot, sc, alpha, s, seed) {
-  const im = IMG[key]; if (!im || sc <= 0.01 || alpha <= 0.01) return;
-  const ar = im.width / im.height;
-  let w = maxW, h = w / ar; if (h > maxH) { h = maxH; w = h * ar; }
-  const B = 18;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
-  // bayangan tegas
-  ctx.fillStyle = 'rgba(22,18,63,0.55)'; ctx.fillRect(-w / 2 - B + 16, -h / 2 - B + 20, w + 2 * B, h + 2 * B);
-  ctx.fillStyle = WHITE; ctx.fillRect(-w / 2 - B, -h / 2 - B, w + 2 * B, h + 2 * B);
-  ctx.lineWidth = 7; ctx.strokeStyle = NAVY; ctx.strokeRect(-w / 2 - B, -h / 2 - B, w + 2 * B, h + 2 * B);
-  // isi foto: Ken Burns
-  ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
-  const z = 1.06 + 0.05 * Math.sin(s * 0.25 + seed);
-  const dx = Math.sin(s * 0.2 + seed * 3) * w * 0.02, dy = Math.cos(s * 0.17 + seed) * h * 0.02;
-  ctx.drawImage(im, -w * z / 2 + dx, -h * z / 2 + dy, w * z, h * z);
-  ctx.restore();
-  ctx.lineWidth = 4; ctx.strokeRect(-w / 2, -h / 2, w, h);
-  // selotip
-  ctx.save(); ctx.translate(0, -h / 2 - B); ctx.rotate(-0.04 + hash(seed) * 0.08);
-  ctx.fillStyle = 'rgba(255,214,60,0.85)'; ctx.fillRect(-80, -20, 160, 40); ctx.restore();
-  ctx.restore();
-  return { w: w + 2 * B, h: h + 2 * B };
-}
-function layoutFor(list, slot) {
-  // posisi kartu untuk satu "set" foto; slot = urutan set (untuk variasi miring)
-  const side = slot % 2 ? 1 : -1;
-  if (list.length === 1) return [{ k: list[0], x: 960 + side * 30, y: 420, mw: 980, mh: 560, r: side * 0.035 }];
-  return list.map((k, j) => ({ k, x: 960 + (j ? 250 : -250), y: 425, mw: 470, mh: 560, r: (j ? 0.06 : -0.05) }));
-}
-
-// ---------- Lirik cair ----------
-const band = document.createElement('canvas'); band.width = W; band.height = 420; const bx = band.getContext('2d');
-const BAND_Y = 650; // y atas pita lirik di layar
+// ================= Lirik cair (di tengah) =================
+const band = document.createElement('canvas'); band.width = W; band.height = 520; const bx = band.getContext('2d');
+const BAND_Y = 300, CY = 560;
 function layoutLine(line) {
   if (line._lay) return line._lay;
-  let size = 104; const font = sz => `${sz}px Lilita`;
+  let size = 128; const font = sz => `${sz}px Lilita`;
   const space = () => size * 0.28;
-  const measure = () => { ctx.font = font(size); return line.words.reduce((a, w) => a + ctx.measureText(w.raw).width, 0) + space() * (line.words.length - 1); };
-  while (measure() > 1640 && size > 70) size -= 2;
-  ctx.font = font(size);
+  const measure = ws => { ctx.font = font(size); return ws.reduce((a, w) => a + ctx.measureText(w.raw).width, 0) + space() * (ws.length - 1); };
   let rows = [line.words];
-  if (measure() > 1640) { const m = Math.ceil(line.words.length / 2); rows = [line.words.slice(0, m), line.words.slice(m)]; }
-  const lineH = size * 1.12;
+  while (measure(line.words) > 1500 && size > 96) size -= 2;
+  if (measure(line.words) > 1500) {
+    const m = Math.ceil(line.words.length / 2); rows = [line.words.slice(0, m), line.words.slice(m)];
+    size = 120; while (Math.max(measure(rows[0]), measure(rows[1])) > 1500) size -= 2;
+  }
+  ctx.font = font(size);
+  const lineH = size * 1.1;
   rows.forEach((row, ri) => {
-    const wsum = row.reduce((a, w) => a + ctx.measureText(w.raw).width, 0) + space() * (row.length - 1);
-    let x = W / 2 - wsum / 2;
-    const y = 870 - (rows.length - 1) * lineH / 2 + ri * lineH;
+    const wsum = measure(row); let x = W / 2 - wsum / 2;
+    const y = CY + size * 0.35 - (rows.length - 1) * lineH / 2 + ri * lineH;
     row.forEach(w => {
-      w.x = x; w.y = y; w.letters = [];
-      let lx = x;
+      w.x = x; w.y = y; w.letters = []; let lx = x;
       for (const ch of w.raw) { const cw = ctx.measureText(ch).width; w.letters.push({ ch, x: lx, cw }); lx += cw; }
       w.wd = lx - x; x = lx + space();
     });
   });
-  line._lay = { size, font: font(size) };
+  line._lay = { size, font: font(size), rows: rows.length };
   return line._lay;
 }
-// transformasi per huruf: masuk (tetes jatuh memantul), goyang, aktif, keluar (meleleh)
 function letterState(line, w, wi, li, s) {
   const gi = wi * 3 + li;
-  const tin = s - (line.t - 0.45) - gi * 0.022;
-  const inS = spring(tin * 1.0, 11, 0.3);
-  const outT = s - (line.t + line.d - 0.05) - gi * 0.012;
-  const melt = clamp(outT / 0.45, 0, 1);
-  let y = (1 - inS) * -90 + Math.sin(s * 3.2 + gi * 0.55) * 4;
-  let sx = 1, sy = inS;
-  // pantulan saat kata mulai dinyanyikan
+  const inS = spring((s - line.show) * 1.0 - gi * 0.02, 11, 0.3);
+  const melt = clamp((s - line.hide + 0.35 - gi * 0.008) / 0.4, 0, 1);
+  let y = (1 - inS) * -110 + Math.sin(s * 3.2 + gi * 0.55) * 4, sx = 1, sy = inS;
   const ta = s - w.t0;
-  if (ta >= 0 && ta < 0.6) { const b = Math.exp(-ta * 7) * Math.sin(ta * 22); sy += b * 0.18; sx -= b * 0.12; y -= Math.exp(-ta * 6) * Math.sin(ta * 12) * 16; }
-  if (melt > 0) { y += easeIn(melt) * 140; sy *= 1 + melt * 0.9; sx *= 1 - melt * 0.35; }
-  const a = clamp(tin * 6, 0, 1) * (1 - melt);
+  if (ta >= 0 && ta < 0.7) { const b = Math.exp(-ta * 7) * Math.sin(ta * 22); sy += b * 0.2; sx -= b * 0.13; y -= Math.exp(-ta * 6) * Math.sin(ta * 12) * 20; }
+  if (melt > 0) { y += easeIn(melt) * 160; sy *= 1 + melt * 0.9; sx *= 1 - melt * 0.35; }
+  const a = clamp(((s - line.show) - gi * 0.02) * 6, 0, 1) * (1 - melt);
   return { y, sx, sy: Math.max(0, sy), a };
 }
 function forLetters(line, s, fn) {
-  line.words.forEach((w, wi) => w.letters.forEach((L1, li) => {
+  line.words.forEach((w, wi) => w.letters.forEach((l1, li) => {
     const st = letterState(line, w, wi, li, s);
-    if (st.a <= 0.01 || st.sy <= 0.01) return;
-    fn(w, L1, st, wi);
+    if (st.a > 0.01 && st.sy > 0.01) fn(w, l1, st, wi);
   }));
 }
 function drawLyric(line, s) {
-  const lay = layoutLine(line);
-  const base = lay.size;
-  const tr = (c, w, L1, st) => {
-    const cx = L1.x + L1.cw / 2, by = w.y;
-    c.translate(cx, by + st.y); c.scale(st.sx, st.sy); c.translate(-cx, -by);
-  };
+  const lay = layoutLine(line), base = lay.size;
+  const tr = (c, w, l1, st) => { const cx = l1.x + l1.cw / 2; c.translate(cx, w.y + st.y); c.scale(st.sx, st.sy); c.translate(-cx, -w.y); };
   ctx.font = lay.font; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-  // 1) bayangan
-  forLetters(line, s, (w, L1, st) => { ctx.save(); ctx.globalAlpha = st.a * 0.6; tr(ctx, w, L1, st); ctx.fillStyle = NAVY; ctx.fillText(L1.ch, L1.x + 7, w.y + 9); ctx.restore(); });
-  // 2) garis tepi tebal
-  forLetters(line, s, (w, L1, st) => { ctx.save(); ctx.globalAlpha = st.a; tr(ctx, w, L1, st); ctx.lineWidth = base * 0.17; ctx.strokeStyle = NAVY; ctx.strokeText(L1.ch, L1.x, w.y); ctx.restore(); });
-  // 3) isi putih
-  forLetters(line, s, (w, L1, st) => { ctx.save(); ctx.globalAlpha = st.a; tr(ctx, w, L1, st); ctx.fillStyle = WHITE; ctx.fillText(L1.ch, L1.x, w.y); ctx.restore(); });
-  // 4) cairan kuning naik di dalam huruf (karaoke)
+  forLetters(line, s, (w, l1, st) => { ctx.save(); ctx.globalAlpha = st.a * 0.65; tr(ctx, w, l1, st); ctx.fillStyle = NAVY; ctx.fillText(l1.ch, l1.x + 8, w.y + 10); ctx.restore(); });
+  forLetters(line, s, (w, l1, st) => { ctx.save(); ctx.globalAlpha = st.a; tr(ctx, w, l1, st); ctx.lineWidth = base * 0.17; ctx.strokeStyle = NAVY; ctx.strokeText(l1.ch, l1.x, w.y); ctx.restore(); });
+  forLetters(line, s, (w, l1, st) => { ctx.save(); ctx.globalAlpha = st.a; tr(ctx, w, l1, st); ctx.fillStyle = WHITE; ctx.fillText(l1.ch, l1.x, w.y); ctx.restore(); });
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, W, band.height); bx.translate(0, -BAND_Y);
   bx.font = lay.font; bx.textBaseline = 'alphabetic';
   let any = false;
-  forLetters(line, s, (w, L1, st) => { if (s < w.t0 - 0.02) return; any = true; bx.save(); bx.globalAlpha = st.a; tr(bx, w, L1, st); bx.fillStyle = '#000'; bx.fillText(L1.ch, L1.x, w.y); bx.restore(); });
+  forLetters(line, s, (w, l1, st) => { if (s < w.t0 - 0.02) return; any = true; bx.save(); bx.globalAlpha = st.a; tr(bx, w, l1, st); bx.fillStyle = '#000'; bx.fillText(l1.ch, l1.x, w.y); bx.restore(); });
   if (!any) return;
   bx.globalCompositeOperation = 'source-in';
   line.words.forEach((w, wi) => {
     if (s < w.t0 - 0.02) return;
-    const fill = ease((s - w.t0) / Math.max(0.18, Math.min(0.6, w.t1 - w.t0)));
-    const top = w.y - base * 0.95, bot = w.y + base * 0.25;
-    const lvl = lerp(bot + 20, top - 30, fill);
-    const g = bx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#FFB300');
-    bx.fillStyle = g; bx.beginPath(); bx.moveTo(w.x - 20, bot + 200);
-    for (let x = w.x - 20; x <= w.x + w.wd + 20; x += 6) bx.lineTo(x, lvl + Math.sin(x * 0.05 + s * 9 + wi) * 8 * (1 - fill * 0.6) + Math.sin(x * 0.11 - s * 6) * 4 * (1 - fill));
-    bx.lineTo(w.x + w.wd + 20, bot + 200); bx.closePath(); bx.fill();
-    // kilau
+    const fill = ease((s - w.t0) / Math.max(0.15, w.t1 - w.t0));
+    const top = w.y - base * 0.95, bot = w.y + base * 0.25, lvl = lerp(bot + 20, top - 30, fill);
+    const g = bx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#FFAA00');
+    bx.fillStyle = g; bx.beginPath(); bx.moveTo(w.x - 20, bot + 300);
+    for (let x = w.x - 20; x <= w.x + w.wd + 20; x += 6) bx.lineTo(x, lvl + Math.sin(x * 0.05 + s * 9 + wi) * 9 * (1 - fill * 0.6) + Math.sin(x * 0.11 - s * 6) * 4 * (1 - fill));
+    bx.lineTo(w.x + w.wd + 20, bot + 300); bx.closePath(); bx.fill();
     if (fill > 0.3) { bx.fillStyle = 'rgba(255,255,255,0.45)'; bx.fillRect(w.x - 20, top + base * 0.12, w.wd + 40, base * 0.1); }
   });
   bx.globalCompositeOperation = 'source-over';
   ctx.drawImage(band, 0, BAND_Y);
 }
+function drawNextHint(line, s) {
+  if (!line.next) return;
+  const a = clamp((s - line.show - 0.4) * 3, 0, 1) * clamp((line.hide - 0.3 - s) * 4, 0, 1) * 0.85;
+  if (a <= 0) return;
+  const lay = layoutLine(line), y = CY + lay.size * 0.35 + (lay.rows > 1 ? lay.size * 0.55 : 0) + 120;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 44px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 10; ctx.strokeStyle = NAVY; ctx.strokeText(line.next.text, W / 2, y);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(line.next.text, W / 2, y); ctx.restore();
+}
 
-// ---------- Logo & stiker ----------
+// ================= Logo & stiker =================
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function logoBadge(x, y, wdt, sc, rot = 0) {
   const im = IMG.logo; if (!im || sc <= 0.01) return;
-  const h = wdt / (im.width / im.height), P = wdt * 0.09;
+  const h = wdt / (im.width / im.height), P = wdt * 0.09, bw = wdt + 2 * P, bh = h + 2 * P;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
-  const bw = wdt + 2 * P, bh = h + 2 * P;
   ctx.fillStyle = 'rgba(22,18,63,0.5)'; roundRect(-bw / 2 + 10, -bh / 2 + 12, bw, bh, 26); ctx.fill();
-  ctx.fillStyle = WHITE; roundRect(-bw / 2, -bh / 2, bw, bh, 26); ctx.fill();
-  ctx.lineWidth = 7; ctx.strokeStyle = NAVY; ctx.stroke();
-  ctx.drawImage(im, -wdt / 2, -h / 2, wdt, h);
-  ctx.restore();
+  ctx.fillStyle = WHITE; roundRect(-bw / 2, -bh / 2, bw, bh, 26); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = NAVY; ctx.stroke();
+  ctx.drawImage(im, -wdt / 2, -h / 2, wdt, h); ctx.restore();
 }
-function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function sticker(text, x, y, size, fill, sc, rot, txtCol = WHITE) {
   if (sc <= 0.01) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
   ctx.font = `${size}px Lilita`; const tw = ctx.measureText(text).width, P = size * 0.45, h = size * 1.35;
   ctx.fillStyle = NAVY; roundRect(-tw / 2 - P + 8, -h / 2 + 10, tw + 2 * P, h, h / 2); ctx.fill();
-  ctx.fillStyle = fill; roundRect(-tw / 2 - P, -h / 2, tw + 2 * P, h, h / 2); ctx.fill();
-  ctx.lineWidth = 6; ctx.strokeStyle = NAVY; ctx.stroke();
+  ctx.fillStyle = fill; roundRect(-tw / 2 - P, -h / 2, tw + 2 * P, h, h / 2); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = NAVY; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.lineWidth = size * 0.16; ctx.strokeStyle = NAVY; ctx.strokeText(text, 0, size * 0.06);
-  ctx.fillStyle = txtCol; ctx.fillText(text, 0, size * 0.06);
+  ctx.lineWidth = size * 0.16; ctx.strokeText(text, 0, size * 0.06); ctx.fillStyle = txtCol; ctx.fillText(text, 0, size * 0.06);
   ctx.restore();
 }
 
-// ---------- Render satu frame ----------
-function beatPulse(s) { const ph = ((s % BEAT) + BEAT) % BEAT; return Math.exp(-ph * 7); }
+// ================= Adegan =================
+const MASCOT_POS = { sparta: [175, 960], ninja: [395, 985], apache: [1525, 985], musketeer: [1745, 960] };
+function drawMascots(s, ev, r = 78, entry = null) {
+  HOUSES.forEach((h, i) => {
+    const [x, y] = MASCOT_POS[h];
+    const hop = ev && ev.key && ev.tema === h ? Math.sin(clamp((s - ev.t) / 0.7, 0, 1) * Math.PI) : 0;
+    const en = entry === null ? 1 : spring(entry - i * 0.25, 9, 0.35);
+    if (en <= 0.01) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(en, en); ctx.translate(-x, -y);
+    mascot(h, x, y, r * (ev && ev.key && ev.tema === h ? 1.15 : 1), s, hop, x < 960 ? 1 : -1);
+    ctx.restore();
+    if (hop > 0.3) for (let k = 0; k < 5; k++) sparkle(x + Math.cos(k * 1.3 + s * 4) * 120, y - 140 + Math.sin(k * 1.7 + s * 4) * 70, 18, hop);
+  });
+}
+function campScene(s, local, pl) {
+  hills(s);
+  tent(1480, 870, 1.0, s);
+  campfire(960, 905, 1.0, s);
+  // maskot menari mengelilingi api
+  HOUSES.forEach((h, i) => {
+    const a = s * 0.6 + i * Math.PI / 2, x = 960 + Math.cos(a) * 420, y = 930 + Math.sin(a) * 40;
+    const en = spring(local - 0.6 - i * 0.3, 9, 0.35);
+    if (en > 0.01) { ctx.save(); ctx.translate(x, y); ctx.scale(en, en); ctx.translate(-x, -y); mascot(h, x, y, 70 + Math.sin(a) * 8, s, 0, Math.cos(a)); ctx.restore(); }
+  });
+}
+function drawIntro(s, pl) {
+  campScene(s, s, pl);
+  const out = clamp((s - 16.9) / 0.6, 0, 1);
+  rays(640, 330, -1.0, 80, pl); rays(1280, 330, 1.0, 80, pl);
+  logoBadge(960, 360, 440, spring(s - 0.4, 8, 0.32) * (1 - easeIn(out)), Math.sin(s * 2) * 0.02);
+  sticker('SPARTA SINGING', 960, 600, 78, '#E3262B', spring(s - 1.2, 9, 0.3) * (1 - easeIn(out)), -0.04);
+  ctx.save(); ctx.globalAlpha = clamp((s - 2) * 2, 0, 1) * (1 - out);
+  ctx.font = '700 36px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = NAVY;
+  const cr = 'Lagu: "Dan" – Sheila On 7  ·  lirik versi Life Camp';
+  ctx.strokeText(cr, 960, 715); ctx.fillStyle = WHITE; ctx.fillText(cr, 960, 715); ctx.restore();
+}
+function drawInterlude(s, sc, ev, pl) {
+  const local = s - sc.mulai;
+  if (ev.kind === 'foto') {
+    photoBlob(ev.foto, 960, 500, 720, 390, s, spring(s - ev.t, 9, 0.4), ev.foto);
+    drawMascots(s, ev);
+    sticker('SPARTA SINGING', 960, 120, 64, '#E3262B', spring(s - ev.t - 0.2, 9, 0.3), Math.sin(s) * 0.03);
+  } else {
+    campScene(s, local, pl);
+    logoBadge(960, 330, 360, spring(local - 0.3, 8, 0.32), Math.sin(s * 2) * 0.03);
+    sticker('♪  SPARTA SINGING  ♪', 960, 560, 66, '#E3262B', spring(local - 0.9, 9, 0.3), 0.03);
+  }
+  floatingNotes(s, 1);
+}
+function drawOutro(s, sc, ev, pl) {
+  const local = s - sc.mulai;
+  if (ev.kind === 'foto') {
+    photoBlob(ev.foto, 960, 500, 720, 390, s, spring(s - ev.t, 9, 0.4), ev.foto);
+    drawMascots(s, { ...ev, key: true, t: ev.t });
+    if (FOTO_TEMA[ev.foto]) sticker(FOTO_TEMA[ev.foto].toUpperCase(), 960, 120, 72, TEMA[ev.tema].main, spring(s - ev.t - 0.15, 9, 0.3), -0.04);
+  } else {
+    const k = s - ev.t;
+    campScene(s, k + 1.5, pl);
+    rays(700, 330, -1.0, 80, pl); rays(1220, 330, 1.0, 80, pl);
+    logoBadge(960, 360, 440, spring(k, 8, 0.32), Math.sin(s * 2) * 0.03);
+    sticker('SPARTA SINGING', 960, 600, 78, '#E3262B', spring(k - 0.5, 9, 0.3), 0.03);
+    ctx.save(); ctx.globalAlpha = clamp((k - 1.2) * 2, 0, 1); ctx.font = '700 40px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 8; ctx.strokeStyle = NAVY; ctx.strokeText('Sampai jumpa di Life Camp!', 960, 715); ctx.fillStyle = WHITE; ctx.fillText('Sampai jumpa di Life Camp!', 960, 715); ctx.restore();
+  }
+  ctx.fillStyle = `rgba(0,0,0,${clamp((s - DUR + 1.0) / 1.0, 0, 1)})`; ctx.fillRect(0, 0, W, H);
+}
+function drawSong(s, ev, prevEv, pl) {
+  // jendela foto: foto lama tetap, foto baru tumbuh dari tengah
+  if (prevEv && prevEv.kind === 'foto' && s - ev.t < 0.9) photoBlob(prevEv.foto, 960, 470, 760, 400, s, 1, prevEv.foto);
+  if (ev.kind === 'foto') photoBlob(ev.foto, 960, 470, 760, 400, s, prevEv && prevEv.kind === 'foto' ? clamp(spring(s - ev.t, 8, 0.45), 0, 1.04) : spring(s - ev.t, 9, 0.4), ev.foto);
+  // gelap lembut di belakang teks agar terbaca
+  const g = ctx.createRadialGradient(960, 560, 50, 960, 560, 820);
+  g.addColorStop(0, 'rgba(22,18,63,0.55)'); g.addColorStop(0.55, 'rgba(22,18,63,0.25)'); g.addColorStop(1, 'rgba(22,18,63,0)');
+  ctx.save(); ctx.scale(1, 0.55); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H / 0.55); ctx.restore();
+  rays(205, 210, -0.9, 60, pl); rays(1715, 210, 0.9, 60, pl);
+  drawMascots(s, ev);
+  floatingNotes(s, 0.8);
+}
+
+// ================= Frame =================
 function draw(f) {
   const s = f / FPS;
-  const pulse = beatPulse(s);
-  const [ev, prev] = drawBackground(s);
-  const tm = TEMA[ev.tema];
+  const pl = pulse(s), sc = sceneAt(s) || SCENES[SCENES.length - 1];
+  const i = evIndex(s), ev = EV[i], prevEv = i > 0 ? EV[i - 1] : ev;
+  drawBackground(s, ev, prevEv);
+  bunting(s);
+  [[110, 300, 40], [1810, 300, 36], [80, 700, 30], [1840, 690, 42]].forEach(([x, y, r], k) => star(x + Math.sin(s + k) * 8, y + Math.cos(s * 0.8 + k) * 8, r * (1 + pl * 0.2), s * 0.3 * (k % 2 ? 1 : -1) + k));
+  for (let k = 0; k < 10; k++) sparkle(hash(k + 20) * W, 150 + hash(k + 40) * 650, 14 + hash(k) * 12, Math.max(0, Math.sin(s * 2 + k * 1.7)));
+  plane(s + 3);
 
-  // bintang & kilau latar
-  const stars = [[150, 170, 46], [1780, 150, 40], [110, 640, 34], [1820, 600, 50], [430, 90, 26], [1500, 80, 30]];
-  stars.forEach(([x, y, r], i) => star(x + Math.sin(s + i) * 8, y + Math.cos(s * 0.8 + i) * 8, r * (1 + pulse * 0.18), s * 0.3 * (i % 2 ? 1 : -1) + i));
-  for (let i = 0; i < 12; i++) sparkle(hash(i + 20) * W, hash(i + 40) * 700, 14 + hash(i) * 12, Math.max(0, Math.sin(s * 2 + i * 1.7)));
-  plane(s + 2);
+  const inSong = !SCENES.some(x => s >= x.mulai && s < x.selesai);
+  if (sc.jenis === 'intro' && s < sc.selesai) drawIntro(s, pl);
+  else if (inSong) drawSong(s, ev, prevEv, pl);
+  else if (sc.jenis === 'interlude') drawInterlude(s, sc, ev, pl);
+  else drawOutro(s, sc, ev, pl);
 
-  const inIntro = s < L.intro - 0.2, inOutro = s >= END;
-  if (inIntro) drawIntro(s, pulse);
-  else if (inOutro) drawOutro(s - END, pulse);
-  else drawMain(s, ev, pulse);
-
-  drawWaves(s, tm, pulse);
-  const reff = LINES.find(l => s >= l.t && s < l.t + l.d + L.jeda);
-  confetti(s, reff && reff.reff ? 0.9 : 0);
-  // logo kecil di pojok saat lirik berjalan
-  if (!inIntro && !inOutro) logoBadge(1745, 105, 190, spring(s - L.intro + 0.2), 0.04);
-  if (!inIntro && !inOutro) {
-    const cur = LINES.filter(l => s >= l.t - 0.45 && s < l.t + l.d + 0.6);
-    cur.forEach(l => drawLyric(l, s));
-    // label bagian
-    const sec = [...LINES].reverse().find(l => l.bagian && s >= l.t - 0.6);
-    if (sec) { const k = s - (sec.t - 0.6); const sc = k < 2.6 ? spring(k) : Math.max(0, 1 - (k - 2.6) * 4); sticker(sec.bagian.toUpperCase(), 230, 100, 46, tm.acc === YEL ? '#FFC21A' : tm.acc, sc, -0.06, NAVY); }
+  drawWaves(s, TEMA[ev.tema], pl);
+  bubbles(s);
+  if (inSong) {
+    const cur = LINES.filter(l => s >= l.show && s < l.hide);
+    const reff = cur.some(l => l.id >= 11);
+    confetti(s, reff ? 0.85 : 0);
+    logoBadge(1760, 150, 170, 1, 0.04);
+    cur.forEach(l => { drawLyric(l, s); drawNextHint(l, s); });
   }
-}
-// kartu foto + sinar + lambang
-function drawMain(s, ev, pulse) {
-  // kumpulkan set foto: peristiwa foto terakhir & sebelumnya
-  const fe = EVENTS.filter(e => e.foto && e.foto !== 'outro' && e.t <= s);
-  if (!fe.length) return;
-  const curI = fe.length - 1, cur = fe[curI], old = fe[curI - 1];
-  const k = s - cur.t;
-  if (old && k < 0.6) {
-    layoutFor(old.foto, curI - 1).forEach((c, j) => {
-      const u = ease(k / 0.5), dir = (curI % 2 ? -1 : 1);
-      photoCard(c.k, c.x + dir * u * 1300, c.y + u * 120, c.mw, c.mh, c.r + dir * u * 0.5, 1, 1, s, c.k);
-    });
-  }
-  layoutFor(cur.foto, curI).forEach((c, j) => {
-    const sp = spring(k - j * 0.08, 10, 0.35);
-    const side = curI % 2 ? 1 : -1;
-    const box = photoCard(c.k, c.x - side * (1 - sp) * 500, c.y + (1 - sp) * 300, c.mw, c.mh, c.r + (1 - sp) * side * 0.4, 0.6 + 0.4 * sp, clamp(k * 5, 0, 1), s, c.k);
-    if (box && j === 0) {
-      const p = pulse * clamp(k * 3, 0, 1);
-      rays(c.x - box.w / 2 - 10, c.y - box.h / 2 + 30, -0.9, 60, p);
-      rays(c.x + box.w / 2 * (cur.foto.length > 1 ? 1 : 1) + (cur.foto.length > 1 ? 500 : 0) + 10, c.y - box.h / 2 + 30, 0.9, 60, p);
-    }
-  });
-  if (cur.key) emblem(ev.tema, 960 + (curI % 2 ? 1 : -1) * 30 - 470, 200, 78, spring(k, 10, 0.3));
-}
-function drawIntro(s, pulse) {
-  const out = clamp((s - (L.intro - 0.9)) / 0.6, 0, 1);
-  const sc = spring(s - 0.2, 8, 0.32) * (1 - easeIn(out));
-  // kartu-kartu foto melayang di belakang
-  [[13, 400, 330, -0.12], [14, 1520, 330, 0.1], [15, 400, 700, 0.08], [16, 1520, 700, -0.08]].forEach(([k, x, y, r], i) => {
-    const sp = spring(s - 0.1 - i * 0.15, 9, 0.35) * (1 - easeIn(out));
-    photoCard(k, x + Math.sin(s + i) * 10, y + (1 - sp) * 400, 460, 290, r, sp * 0.9, clamp(sp, 0, 1), s, k);
-  });
-  rays(700, 380, -1.0, 80, pulse); rays(1220, 380, 1.0, 80, pulse);
-  logoBadge(960, 400, 480, sc, Math.sin(s * 2) * 0.02);
-  sticker('SPARTA SINGING', 960, 690, 80, '#E3262B', spring(s - 0.8, 9, 0.3) * (1 - easeIn(out)), -0.04);
-  ctx.save(); ctx.globalAlpha = clamp((s - 1.3) * 2, 0, 1) * (1 - out);
-  ctx.font = '700 38px Fredoka'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.lineWidth = 8; ctx.strokeStyle = NAVY; ctx.strokeText('Lagu: "Dan" – Sheila On 7  ·  lirik versi Life Camp', 960, 830);
-  ctx.fillStyle = WHITE; ctx.fillText('Lagu: "Dan" – Sheila On 7  ·  lirik versi Life Camp', 960, 830); ctx.restore();
-}
-function drawOutro(k, pulse) {
-  [[13, 520, 330, -0.08, 'sparta'], [14, 1400, 330, 0.07, 'ninja'], [15, 520, 720, 0.06, 'apache'], [16, 1400, 720, -0.06, 'musketeer']].forEach(([key, x, y, r, h], i) => {
-    const sp = spring(k - i * 0.15, 9, 0.35);
-    photoCard(key, x + (x < 960 ? -1 : 1) * (1 - sp) * 700, y, 600, 340, r, 1, clamp(sp * 2, 0, 1), k + 10, key);
-    emblem(h, x + (x < 960 ? -1 : 1) * 300, y - 170, 52, spring(k - 0.6 - i * 0.12));
-  });
-  rays(760, 420, -1.0, 80, pulse); rays(1160, 420, 1.0, 80, pulse);
-  logoBadge(960, 500, 400, spring(k - 0.5, 8, 0.3), Math.sin(k * 2) * 0.03);
-  sticker('SPARTA SINGING', 960, 735, 70, '#E3262B', spring(k - 1.0, 9, 0.3), 0.03);
-  ctx.fillStyle = `rgba(0,0,0,${clamp((k - L.outro + 0.8) / 0.8, 0, 1)})`; ctx.fillRect(0, 0, W, H);
 }
 
 window.renderFrame = (f, type = 'image/jpeg') => { draw(f); return cv.toDataURL(type, 0.92); };
+window.LINES_DEBUG = () => LINES.map(l => [l.id, l.t.toFixed(2), l.e.toFixed(2), l.foto]);
 const q = new URLSearchParams(location.search);
 if (q.has('f')) window.READY.then(() => draw(+q.get('f')));
-if (q.has('play')) window.READY.then(() => { const t0 = performance.now(); const loop = () => { draw(Math.floor((performance.now() - t0) / 1000 * FPS) % TOTAL); requestAnimationFrame(loop); }; loop(); });
 </script>
 </body></html>
