@@ -137,7 +137,7 @@ const sceneAt = s => SCENES.find(sc => s >= sc.mulai && s < sc.selesai);
 // ================= Aset =================
 const IMG = {}; const loads = [];
 function load(key, src) { loads.push(new Promise(r => { const im = new Image(); im.onload = () => { IMG[key] = im; r(); }; im.onerror = () => { console.error('gagal muat', src); r(); }; im.src = src; })); }
-for (let i = 1; i <= 23; i++) load(i, `assets/foto/${String(i).padStart(2, '0')}.jpg`);
+for (let i = 1; i <= 29; i++) load(i, `assets/foto/${String(i).padStart(2, '0')}.jpg`);
 load('logo', 'assets/logo.png');
 ['sparta', 'ninja', 'apache', 'musketeer'].forEach(h => load('k_' + h, `assets/karakter/${h}.png`));
 window.READY = Promise.all([...loads, document.fonts.load('100px Lilita'), document.fonts.load('700 40px Fredoka')]);
