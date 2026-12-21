@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Daily "3 Tantangan Logika" compilation: pick 3 unused TikTok videos from
-@idealis92, cut the best part of each, add title/countdown/transitions/SFX,
+@idealis92, cut the best part of each, add hook text, 3-2-1 ranking, whoosh cuts and SFX,
 upload to YouTube with the youtube-uploader skill, and record what was used.
 
 Usage: python3 automation/daily_compilation.py [--dry-run]
@@ -162,11 +162,9 @@ def textlines(work, name, text, size, y0, width=22, extra=""):
 
 def build(picks, number, work, out):
     """picks: list of (id, info) ordered #3, #2, #1. Returns final mp4 path."""
-    title = (drawtext("3 TANTANGAN LOGIKA", 84, "0xE5141B", 7, "0xFFD400", "(w-text_w)/2", 150) + "," +
-             drawtext(f"IDEALIS #{number}", 104, "0xE5141B", 8, "0xFFD400", "(w-text_w)/2", 250))
-    level = {3: "Level Mudah", 2: "Level Sedang", 1: "Level Sulit"}
-    short = lambda c: " ".join(c.rstrip("?!").title().split()[:2])  # 2-word list label from the caption
-    labels = {3 - i: info["label"] or (short(info["challenge"]) if info["challenge"] else level[3 - i])
+    # Only two texts on screen: the hook (the challenge) on top, the 3-2-1 ranking at the bottom
+    short = lambda c: " ".join(c.rstrip("?!").title().split()[:3])
+    labels = {3 - i: info["label"] or (short(info["challenge"]) if info["challenge"] else "Tantangan")
               for i, (_, info) in enumerate(picks)}
     seg_files, sfx_at, t0, fail_n = [], [], 0.0, 0
     for i, (vid, info) in enumerate(picks):
@@ -194,16 +192,10 @@ def build(picks, number, work, out):
         items = []
         for n in range(rank, 4):
             color = "0xFFD400" if n == rank else "white"
-            items.append(drawtext(f"{n}. {labels[n]}", 64, color, 5, "black", 60, 1250 + (n - 1) * 90))
-        # The challenge itself, under the title, for the whole clip: viewers know at once what to solve
-        if info["challenge"]:
-            items += textlines(work, f"c{rank}", info["challenge"], 62, 400)
-        if rank == 1:  # call to action over the last seconds, so the loop back to the start feels intended
-            end = duration(raw)
-            items += textlines(work, "cta", "KAMU BISA? TULIS JAWABANMU DI KOMENTAR!", 70, 820,
-                               extra=f":enable='gte(t,{end - 3:.2f})'")
+            items.append(drawtext(f"{n}. {labels[n]}", 60, color, 5, "black", 60, 1250 + (n - 1) * 85))
+        items += textlines(work, f"c{rank}", info["challenge"] or "3 TANTANGAN LOGIKA", 72, 170)
         seg = work / f"seg{rank}.mp4"
-        ff("-i", str(raw), "-vf", title + "," + ",".join(items), *ENC, str(seg))
+        ff("-i", str(raw), "-vf", ",".join(items), *ENC, str(seg))
         seg_files.append(seg)
         t0 = t_part
         if rank > 1:
