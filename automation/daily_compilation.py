@@ -21,6 +21,8 @@ VF = "scale=1080:1920:flags=lanczos,eq=saturation=1.2:contrast=1.05,fps=30"
 ENC = "-c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -ar 44100 -ac 2".split()
 SFX_FOR = {"fail": ["trombone", "boing"], "success": ["tada"], "money": ["kaching"], "surprise": ["huh"]}
 SFX_VOL = {"huh": 2.0, "trombone": 1.3, "tada": 2.2, "airhorn": 3.5, "kaching": 2.0, "boing": 2.0}
+POP = {"fail": ("NO!", "0xFF2A2A"), "success": ("YES!", "0x2EE65C")}  # meme text flashed on these moments
+POP_LEN, ZOOM, ZOOM_LEN = 0.7, 1.18, 1.6  # seconds on screen; punch-in factor and length at the climax
 WHOOSH = 0.35  # whoosh over each cut, starting a little before it (no black frames: they look like the end)
 
 
@@ -119,7 +121,7 @@ def analyze(video, work):
     dur = duration(video)
     climax = loudest_window(video, dur)
     # label None -> build() shows "Level Mudah/Sedang/Sulit"; "ta-da" on the loudest moment
-    fallback = {"label": None, "parts": [[0, 8.0], climax], "events": [{"t": climax[1] - 4.0, "type": "success"}]}
+    fallback = {"label": None, "parts": [[0, 8.0], climax], "events": [{"t": climax[1] - 4.0, "type": "success", "guess": True}]}
     # Small proxy (~1-2 MB) so the Gemini request is fast; Gemini samples ~1 fps anyway
     src, mime = work / (video.stem + "_proxy.mp4"), "video/mp4"
     ff("-i", str(video), "-vf", "scale=270:-2,fps=2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "34",
@@ -169,7 +171,7 @@ def build(picks, number, work, out):
     seg_files, sfx_at, t0, fail_n = [], [], 0.0, 0
     for i, (vid, info) in enumerate(picks):
         rank = 3 - i
-        parts, t_part = [], t0
+        parts, t_part, moments = [], t0, []  # moments: (time within this clip, event type)
         for j, (s, e) in enumerate(info["parts"]):
             pf = work / f"p{rank}_{j}.mp4"
             ff("-ss", f"{s:.2f}", "-to", f"{e:.2f}", "-i", str(work / f"{vid}.mp4"), "-vf", VF, "-af", "aresample=44100", *ENC, str(pf))
@@ -181,6 +183,8 @@ def build(picks, number, work, out):
                     fail_n += ev["type"] == "fail"
                     at = t_part + ev["t"] - s
                     sfx_at.append((name, at))
+                    # a guessed moment (no Gemini) gets the zoom but no YES!/NO!: the outcome is unknown
+                    moments.append((at - t0, "climax" if ev.get("guess") else ev["type"]))
                     if ev["type"] == "success" and rank == 1:
                         sfx_at.append(("airhorn", at + 1.8))
             parts.append(pf)
@@ -189,7 +193,19 @@ def build(picks, number, work, out):
         lst.write_text("".join(f"file '{p}'\n" for p in parts))
         raw = work / f"raw{rank}.mp4"
         ff("-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(raw))
+        # Punch-in zoom on the climax (last success/money moment, else the last event)
+        climax = [t for t, k in moments if k in ("success", "money", "climax")] or [t for t, _ in moments]
         items = []
+        if climax:
+            a = max(0.0, climax[-1] - 0.4)
+            b = a + ZOOM_LEN
+            z = f"if(between(it,{a:.2f},{b:.2f}),1+{ZOOM - 1}*min(1,(it-{a:.2f})/0.15),1)"
+            items.append(f"zoompan=z='{z}':d=1:s=1080x1920:fps=30:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'")
+        for t, k in moments:
+            if k in POP:
+                word, color = POP[k]
+                items.append(drawtext(word, 230, color, 12, "white", "(w-text_w)/2", 760,
+                                      f":enable='between(t,{t:.2f},{t + POP_LEN:.2f})'"))
         for n in range(rank, 4):
             color = "0xFFD400" if n == rank else "white"
             items.append(drawtext(f"{n}. {labels[n]}", 60, color, 5, "black", 60, 1250 + (n - 1) * 85))
