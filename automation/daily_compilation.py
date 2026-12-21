@@ -7,7 +7,7 @@ Usage: python3 automation/daily_compilation.py [--dry-run]
 Needs: yt-dlp, ffmpeg, node deps in .claude/skills/youtube-uploader/scripts,
 and YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN in env.
 """
-import base64, datetime, json, os, pathlib, re, subprocess, sys, tempfile, time
+import base64, datetime, json, os, pathlib, re, subprocess, sys, tempfile, textwrap, time
 
 ROOT = pathlib.Path(__file__).resolve().parent
 REPO = ROOT.parent
@@ -21,7 +21,18 @@ VF = "scale=1080:1920:flags=lanczos,eq=saturation=1.2:contrast=1.05,fps=30"
 ENC = "-c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -ar 44100 -ac 2".split()
 SFX_FOR = {"fail": ["trombone", "boing"], "success": ["tada"], "money": ["kaching"], "surprise": ["huh"]}
 SFX_VOL = {"huh": 2.0, "trombone": 1.3, "tada": 2.2, "airhorn": 3.5, "kaching": 2.0, "boing": 2.0}
-BLACK = 0.3
+WHOOSH = 0.35  # whoosh over each cut, starting a little before it (no black frames: they look like the end)
+
+
+def challenge_text(caption):
+    """TikTok caption -> on-screen challenge, e.g. 'PINDAHKAN TANPA DI ISI AIR DULUAN?'. Empty if nothing usable."""
+    t = re.sub(r"#\S+|@\S+", " ", caption or "")
+    t = re.sub(r"[^A-Za-z0-9 ,.!?-]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip(" ,.-")
+    if not t:
+        return ""
+    t = t[:60].rsplit(" ", 1)[0] if len(t) > 60 else t
+    return t.upper() + ("" if t[-1] in "?!" else "?")
 
 
 def sh(cmd, **kw):
@@ -134,8 +145,19 @@ def analyze(video, work):
     return fallback
 
 
-def drawtext(text, size, color, border, bcolor, x, y):
-    return f"drawtext=fontfile={FONT}:text='{text}':fontsize={size}:fontcolor={color}:borderw={border}:bordercolor={bcolor}:x={x}:y={y}"
+def drawtext(text, size, color, border, bcolor, x, y, extra=""):
+    return f"drawtext=fontfile={FONT}:text='{text}':fontsize={size}:fontcolor={color}:borderw={border}:bordercolor={bcolor}:x={x}:y={y}{extra}"
+
+
+def textlines(work, name, text, size, y0, width=22, extra=""):
+    """Centered multi-line text; each line read from a file so captions need no escaping."""
+    out = []
+    for k, line in enumerate(textwrap.wrap(text, width)):
+        f = work / f"{name}_{k}.txt"
+        f.write_text(line)
+        out.append(f"drawtext=fontfile={FONT}:textfile='{f}':fontsize={size}:fontcolor=white:borderw=6:bordercolor=black"
+                   f":box=1:boxcolor=black@0.45:boxborderw=14:x=(w-text_w)/2:y={y0 + k * int(size * 1.35)}{extra}")
+    return out
 
 
 def build(picks, number, work, out):
@@ -143,7 +165,9 @@ def build(picks, number, work, out):
     title = (drawtext("3 TANTANGAN LOGIKA", 84, "0xE5141B", 7, "0xFFD400", "(w-text_w)/2", 150) + "," +
              drawtext(f"IDEALIS #{number}", 104, "0xE5141B", 8, "0xFFD400", "(w-text_w)/2", 250))
     level = {3: "Level Mudah", 2: "Level Sedang", 1: "Level Sulit"}
-    labels = {3 - i: info["label"] or level[3 - i] for i, (_, info) in enumerate(picks)}
+    short = lambda c: " ".join(c.rstrip("?!").title().split()[:2])  # 2-word list label from the caption
+    labels = {3 - i: info["label"] or (short(info["challenge"]) if info["challenge"] else level[3 - i])
+              for i, (_, info) in enumerate(picks)}
     seg_files, sfx_at, t0, fail_n = [], [], 0.0, 0
     for i, (vid, info) in enumerate(picks):
         rank = 3 - i
@@ -171,23 +195,30 @@ def build(picks, number, work, out):
         for n in range(rank, 4):
             color = "0xFFD400" if n == rank else "white"
             items.append(drawtext(f"{n}. {labels[n]}", 64, color, 5, "black", 60, 1250 + (n - 1) * 90))
+        # The challenge itself, under the title, for the whole clip: viewers know at once what to solve
+        if info["challenge"]:
+            items += textlines(work, f"c{rank}", info["challenge"], 62, 400)
+        if rank == 1:  # call to action over the last seconds, so the loop back to the start feels intended
+            end = duration(raw)
+            items += textlines(work, "cta", "KAMU BISA? TULIS JAWABANMU DI KOMENTAR!", 70, 820,
+                               extra=f":enable='gte(t,{end - 3:.2f})'")
         seg = work / f"seg{rank}.mp4"
         ff("-i", str(raw), "-vf", title + "," + ",".join(items), *ENC, str(seg))
         seg_files.append(seg)
-        t0 = t_part + BLACK
-    blk = work / "blk.mp4"
-    ff("-f", "lavfi", "-i", f"color=black:s=1080x1920:r=30:d={BLACK}", "-f", "lavfi", "-i",
-       f"anoisesrc=d={BLACK}:c=pink:a=0.6,highpass=f=800,lowpass=f=6000,afade=t=in:d=0.12,afade=t=out:st=0.12:d=0.18,aformat=channel_layouts=stereo",
-       *ENC, "-shortest", str(blk))
+        t0 = t_part
+        if rank > 1:
+            sfx_at.append(("whoosh", max(0.0, t0 - WHOOSH / 2)))
+    ff("-f", "lavfi", "-i", f"anoisesrc=d={WHOOSH}:c=pink:a=0.6,highpass=f=800,lowpass=f=6000,"
+       f"afade=t=in:d=0.15,afade=t=out:st=0.15:d=0.2,aformat=channel_layouts=stereo", str(work / "whoosh.wav"))
     allt = work / "all.txt"
-    allt.write_text(f"file '{seg_files[0]}'\nfile '{blk}'\nfile '{seg_files[1]}'\nfile '{blk}'\nfile '{seg_files[2]}'\n")
+    allt.write_text("".join(f"file '{s}'\n" for s in seg_files))
     joined = work / "joined.mp4"
     ff("-f", "concat", "-safe", "0", "-i", str(allt), "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", str(joined))
     inputs, fc, mix = [], "", "[0:a]"
     for k, (name, at) in enumerate(sfx_at, 1):
         ms = int(at * 1000)
-        inputs += ["-i", str(SFX / f"{name}.mp3")]
-        fc += f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,volume={SFX_VOL[name]},adelay={ms}|{ms}[s{k}];"
+        inputs += ["-i", str(work / "whoosh.wav" if name == "whoosh" else SFX / f"{name}.mp3")]
+        fc += f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,volume={SFX_VOL.get(name, 1.0)},adelay={ms}|{ms}[s{k}];"
         mix += f"[s{k}]"
     fc += f"{mix}amix=inputs={len(sfx_at) + 1}:normalize=0:duration=first,alimiter=limit=0.9[a]"
     ff("-i", str(joined), *inputs, "-filter_complex", fc, "-map", "0:v", "-map", "[a]",
@@ -230,16 +261,21 @@ def main():
         sh(["yt-dlp", "-q", "--no-warnings", "-o", str(work / f"{vid}.%(ext)s"),
             f"{ACCOUNT}/video/{vid}"])
         info = analyze(work / f"{vid}.mp4", work)
-        print(f"{vid} views={views} label={info['label']} parts={info['parts']} events={info['events']}")
+        info["challenge"] = challenge_text(ttl)
+        print(f"{vid} views={views} label={info['label']} challenge={info['challenge']!r} parts={info['parts']} events={info['events']}")
         picks.append((vid, info))
     out = REPO / "output" / f"idealis-{number}.mp4"
     out.parent.mkdir(exist_ok=True)
     sfx_at = build(picks, number, work, out)
     print("SFX:", sfx_at)
     print(f"Built {out} ({out.stat().st_size / 1e6:.1f} MB, {duration(out):.1f} s)")
-    labels = ", ".join(info["label"] or "tantangan seru" for _, info in reversed(picks))
-    yt_title = f"3 Tantangan Logika Idealis #{number} 🤯 #pikirkansecaralogika"
-    desc = (f"3 tantangan logika dari Idealis92: {labels}. Kamu bisa jawab yang mana? Tulis di komentar! "
+    # Each title different: lead with the hardest (#1) challenge instead of the same words every time
+    hook = picks[-1][1]["challenge"].capitalize()
+    yt_title = (f"{hook} 3 Tantangan Logika Idealis #{number} 🤯" if hook else
+                f"3 Tantangan Logika Idealis #{number} 🤯 #pikirkansecaralogika")[:100]
+    labels = "\n".join(f"{3 - i}. {info['challenge'].capitalize() or info['label'] or 'Tantangan seru'}"
+                       for i, (_, info) in enumerate(picks))
+    desc = (f"3 tantangan logika dari Idealis92:\n{labels}\n\nKamu bisa jawab yang mana? Tulis di komentar! "
             "#pikirkansecaralogika #masterlogika #idealis92 #shorts\n\n"
             "Sumber video TikTok @idealis92: " + " ".join(vid for vid, _ in picks))
     if dry:
