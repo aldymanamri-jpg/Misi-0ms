@@ -193,7 +193,8 @@ def build(picks, number, work, out):
         for n in range(rank, 4):
             color = "0xFFD400" if n == rank else "white"
             items.append(drawtext(f"{n}. {labels[n]}", 60, color, 5, "black", 60, 1250 + (n - 1) * 85))
-        items += textlines(work, f"c{rank}", info["challenge"] or "3 TANTANGAN LOGIKA", 72, 170)
+        items += textlines(work, f"c{rank}", info["challenge"] or "3 TANTANGAN LOGIKA", 72, 170,
+                           extra=":enable='lt(t,10)'")  # hook only for the first 10 s of each clip
         seg = work / f"seg{rank}.mp4"
         ff("-i", str(raw), "-vf", ",".join(items), *ENC, str(seg))
         seg_files.append(seg)
