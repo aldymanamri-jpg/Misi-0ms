@@ -261,27 +261,74 @@ def build(video, info, work, out):
     return placed
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--video", required=True)
-    ap.add_argument("--account", required=True)
-    ap.add_argument("--out")
-    ap.add_argument("--work", help="reuse a work dir (keeps download, Gemini answer and voice)")
-    args = ap.parse_args()
-    work = pathlib.Path(args.work) if args.work else pathlib.Path(tempfile.mkdtemp(prefix="animal_"))
-    src = work / f"{args.video}.mp4"
+UPLOADER = REPO / ".claude/skills/youtube-uploader/scripts"
+SOURCES = ROOT / "animal_sources.txt"
+CACHE = ROOT / "state" / "animal_videos.tsv"
+
+
+def description(animal, account, vid):
+    return (f"Kasihan banget {animal.lower()} ini... untung akhirnya ditolong. Kamu bakal tega lihatnya nggak? "
+            "Tulis di komentar!\n\n#shorts #hewan #kucing #penyelamatanhewan #anabul\n\n"
+            f"Sumber video TikTok @{account}: {vid}")
+
+
+def upload(out, title, desc, cmd=None):
+    """Upload with the youtube-uploader skill (Pets & Animals, public). Returns the youtu.be link or exits."""
+    cmd = cmd or ["npx", "ts-node", "youtube-upload.ts", "-v", str(out), "-t", title, "-d", desc,
+                  "--tags", "hewan,penyelamatan hewan,larva,botfly,kucing,anabul,shorts", "-c", "15", "-p", "public"]
+    r = subprocess.run(cmd, cwd=UPLOADER, capture_output=True, text=True)
+    print(r.stdout[-800:], r.stderr[-800:])
+    m = re.search(r"https://youtu\.be/[\w-]+", r.stdout)
+    if r.returncode or not m:
+        sys.exit("Upload failed.")
+    return m.group(0)
+
+
+def make(vid, account, work, out):
+    """Download, analyze and edit one video; returns the analysis (raises if the video is not usable)."""
+    src = work / f"{vid}.mp4"
     if not src.exists():
         subprocess.run(["yt-dlp", "-q", "--no-warnings", "-o", str(src),
-                        f"https://www.tiktok.com/@{args.account}/video/{args.video}"], check=True)
+                        f"https://www.tiktok.com/@{account}/video/{vid}"], check=True)
     cache = work / "analysis.json"
     info = json.loads(cache.read_text()) if cache.exists() else analyze(src, work)
     cache.write_text(json.dumps(info, ensure_ascii=False))
-    print(json.dumps(info, ensure_ascii=False, indent=1))
-    out = pathlib.Path(args.out or REPO / "output" / f"hewan-{args.video}.mp4")
-    out.parent.mkdir(exist_ok=True)
     placed = build(src, info, work, out)
     print("narration:", [(round(a, 1), round(d, 1), t) for a, d, t, _ in placed], "clip", info["start"], info["end"])
     print(f"Built {out} ({out.stat().st_size / 1e6:.1f} MB, {duration(out):.1f} s)")
+    return info
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--video", help="one TikTok id (with --account); default: pick automatically")
+    ap.add_argument("--account")
+    ap.add_argument("--dry-run", action="store_true", help="build but do not upload")
+    ap.add_argument("--work", help="reuse a work dir (keeps download, Gemini answer and voice)")
+    args = ap.parse_args()
+    if args.video:
+        todo = [(args.video, 0, 0, args.account, "")]
+    else:
+        from channel import ids_from_descriptions, read_channel
+        todo = pick(list_candidates(load_sources(SOURCES), CACHE), ids_from_descriptions(read_channel()))
+        if not todo:
+            sys.exit("No unused on-theme TikTok video left; nothing uploaded.")
+    (REPO / "output").mkdir(exist_ok=True)
+    for vid, views, _, account, _ in todo:
+        work = pathlib.Path(args.work) if args.work else pathlib.Path(tempfile.mkdtemp(prefix="animal_"))
+        out = REPO / "output" / f"hewan-{vid}.mp4"
+        try:
+            info = make(vid, account, work, out)
+        except Exception as ex:  # Gemini down, off-theme, burned-in text...: try the next one
+            print(f"skip {account}/{vid}: {ex}", file=sys.stderr)
+            continue
+        title = info["title"][:95] + " 😱"
+        if args.dry_run:
+            print("[dry-run] would upload:", title)
+            return
+        print("UPLOADED", upload(out, title, description(info["animal"], account, vid)))
+        return
+    sys.exit("No usable animal video; nothing uploaded.")
 
 
 if __name__ == "__main__":

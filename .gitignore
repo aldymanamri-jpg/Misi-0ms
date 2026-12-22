@@ -7,3 +7,4 @@ node_modules/
 .env
 output/
 __pycache__/
+automation/state/animal_videos.tsv
