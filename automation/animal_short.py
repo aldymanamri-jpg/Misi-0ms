@@ -6,7 +6,7 @@ and edit a 1080x1920 video (blurred background, word captions, hook text).
 Usage: python3 automation/animal_short.py --video <tiktok_id> --account <name> [--out path]
 Does not upload (sample/spike stage).
 """
-import argparse, base64, json, pathlib, re, subprocess, sys, tempfile, wave
+import argparse, base64, json, pathlib, re, subprocess, sys, tempfile, time, wave
 
 ROOT = pathlib.Path(__file__).resolve().parent
 REPO = ROOT.parent
@@ -26,6 +26,61 @@ def fit(text, size):
 
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+
+def load_sources(path):
+    """Account names from a text file: one per line, '#' comments, optional leading '@'."""
+    out = []
+    for line in pathlib.Path(path).read_text().splitlines():
+        line = line.split("#", 1)[0].strip().lstrip("@")
+        if line:
+            out.append(line)
+    return out
+
+
+def _ytdlp_list(account):
+    r = subprocess.run(["yt-dlp", "--flat-playlist", "--no-warnings", "--print",
+                        "%(id)s\t%(view_count)s\t%(duration)s\t%(title)s", f"https://www.tiktok.com/@{account}"],
+                       capture_output=True, text=True)
+    return [l for l in r.stdout.splitlines() if l.split("\t")[0].isdigit()]
+
+
+def list_candidates(accounts, cache, lister=_ytdlp_list):
+    """(id, views, dur, account, title) for every video of the source accounts. Cached in a TSV for 3 days;
+    if TikTok gives nothing, the old cache is kept."""
+    cache = pathlib.Path(cache)
+    if not (cache.exists() and time.time() - cache.stat().st_mtime < 3 * 86400):
+        rows = []
+        for acc in accounts:
+            got = lister(acc)
+            print(f"{acc}: {len(got)} videos", file=sys.stderr)
+            for l in got:
+                vid, views, dur, title = (l.split("\t", 3) + ["", "", ""])[:4]
+                rows.append("\t".join([vid, views, dur, acc, title.replace("\n", " ")]))
+        if rows:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text("\n".join(rows) + "\n")
+    if not cache.exists():
+        sys.exit("No TikTok listing available; nothing uploaded.")
+    out = []
+    for line in cache.read_text().splitlines():
+        p = line.split("\t")
+        if len(p) >= 4 and p[0].isdigit():
+            try:
+                out.append((p[0], int(p[1]) if p[1].isdigit() else 0, float(p[2]), p[3], p[4] if len(p) > 4 else ""))
+            except ValueError:
+                continue
+    return out
+
+
+# The source accounts also post unrelated clips; only titles that name the theme are candidates
+THEME = re.compile(r"bot ?fl|larva|cuterebra|warble|wolf ?worm|maggot|mango ?worm|parasit|\btick|belatung|kutu|caplak", re.I)
+
+
+def pick(cands, used, n=3):
+    """Unused on-theme videos of 10-90 s, most viewed first."""
+    ok = [c for c in cands if c[0] not in used and 10 <= c[2] <= 90 and THEME.search(c[4])]
+    return sorted(ok, key=lambda c: -c[1])[:n]
 
 
 def ff(*args):
