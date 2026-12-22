@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Animal-rescue Short: take a TikTok video of an animal having a larva/parasite removed,
+let Gemini pick the best 20-45 s and write an Indonesian narration, voice it with Gemini TTS,
+and edit a 1080x1920 video (blurred background, word captions, hook text).
+
+Usage: python3 automation/animal_short.py --video <tiktok_id> --account <name> [--out path]
+Does not upload (sample/spike stage).
+"""
+import argparse, base64, json, pathlib, re, subprocess, sys, tempfile, wave
+
+ROOT = pathlib.Path(__file__).resolve().parent
+REPO = ROOT.parent
+FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
+TEXT_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash"]
+TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]
+VOICE = "Charon"  # warm, storytelling male voice
+MAXW = 960  # px: on-screen text never wider than this
+
+
+def fit(text, size):
+    """Largest font size <= size at which text fits in MAXW px."""
+    from PIL import ImageFont
+    while size > 36 and ImageFont.truetype(FONT, size).getlength(text) > MAXW:
+        size -= 4
+    return size
+
+
+API = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+
+def ff(*args):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True)
+
+
+def duration(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def call(models, body):
+    """POST to the first model that answers; returns the first part of the first candidate."""
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(body, f)
+    for model in models:
+        r = subprocess.run(["curl", "-s", "--max-time", "180", "-X", "POST", API.format(model),
+                            "-H", "Content-Type: application/json", "-H", "x-goog-api-key: dummy", "-d", "@" + f.name],
+                           capture_output=True, text=True)
+        try:
+            return json.loads(r.stdout)["candidates"][0]["content"]["parts"][0]
+        except (ValueError, KeyError, IndexError):
+            print(f"{model} failed: {r.stdout[:160]!r}", file=sys.stderr)
+    raise RuntimeError("no Gemini model answered")
+
+
+def analyze(video, work):
+    dur = duration(video)
+    proxy = work / "proxy.mp4"
+    ff("-i", str(video), "-vf", "scale=360:-2,fps=4", "-c:v", "libx264", "-preset", "veryfast", "-crf", "32",
+       "-c:a", "aac", "-ac", "1", "-b:a", "32k", str(proxy))
+    prompt = (
+        f"Video ini berdurasi {dur:.1f} detik. Kamu penulis narasi channel Shorts Indonesia tentang hewan yang ditolong. "
+        "Tonton videonya dengan teliti, lalu kembalikan JSON saja:\n"
+        "{\"relevan\": true/false (apakah video menunjukkan hewan yang larva/parasit/benda asing dikeluarkan dari tubuhnya),\n"
+        " \"teks_bawaan\": true/false (apakah ada subtitle/caption/teks besar yang tertanam di video, selain watermark kecil),\n"
+        " \"hewan\": nama hewan dalam bahasa Indonesia,\n"
+        " \"mulai\": detik, \"selesai\": detik (potongan terbaik 20-45 detik yang mencakup masalah, proses, dan hasil),\n"
+        " \"hook\": teks hook 3-6 kata huruf kapital untuk layar,\n"
+        " \"judul\": judul YouTube bahasa Indonesia maks 70 karakter, memancing rasa penasaran,\n"
+        " \"narasi\": [{\"t\": detik dari awal VIDEO ASLI, \"teks\": satu kalimat pendek}] 5-8 kalimat}.\n"
+        "Aturan narasi: bahasa Indonesia santai tapi dramatis dan hangat, seperti bercerita ke teman. "
+        "HANYA ceritakan yang benar-benar terlihat; jangan mengarang nama, tempat, atau hasil yang tidak terlihat. "
+        "Kalimat pertama harus jadi hook kuat. Tiap kalimat maks 12 kata. Total semua kata narasi maksimal "
+        "(selesai - mulai) x 2.2, supaya terbaca dengan tempo wajar. Kalimat terakhir mengajak penonton berkomentar. "
+        "Urutan dan t kalimat mengikuti kejadian di video; semua t di antara mulai dan selesai.")
+    part = call(TEXT_MODELS, {"contents": [{"parts": [
+        {"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(proxy.read_bytes()).decode()}},
+        {"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}})
+    a = json.loads(part["text"])
+    s, e = float(a["mulai"]), min(float(a["selesai"]), dur)
+    if not a.get("relevan") or a.get("teks_bawaan") or not (0 <= s < e and 15 <= e - s <= 50):
+        raise RuntimeError(f"video not usable: {a}")
+    lines = sorted(((float(n["t"]) - s, n["teks"].strip()) for n in a["narasi"] if s <= float(n["t"]) < e))
+    return {"src_dur": dur, "start": s, "end": e, "hook": a["hook"], "title": a["judul"], "animal": a["hewan"], "lines": lines}
+
+
+def tts(text, out):
+    part = call(TTS_MODELS, {
+        "contents": [{"parts": [{"text": "Bicara cepat, energik, dan dramatis seperti narator video TikTok, jeda antar kalimat singkat: " + text}]}],
+        "generationConfig": {"responseModalities": ["AUDIO"],
+                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}})
+    data, mime = base64.b64decode(part["inlineData"]["data"]), part["inlineData"]["mimeType"]
+    raw = out.with_suffix(".raw.wav")
+    if mime.startswith("audio/wav") or data[:4] == b"RIFF":
+        raw.write_bytes(data)
+    else:  # raw 16-bit PCM, 24 kHz mono
+        with wave.open(str(raw), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+    ff("-i", str(raw), "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+       "silenceremove=start_periods=1:start_threshold=-45dB,areverse", str(out))
+    return out
+
+
+def sentence_bounds(wav, texts):
+    """Start/end of each sentence inside one narration track. Expected cut points come from text length;
+    each is moved to the longest pause near it (10 ms energy frames)."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(wav), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    import array
+    x = array.array("h", raw)
+    fr = [sum(abs(v) for v in x[i:i + 80]) / 80 for i in range(0, len(x) - 80, 80)]  # 10 ms frames
+    quiet = [e < max(fr) * 0.04 for e in fr]
+    runs, i = [], 0  # (start_frame, end_frame) of quiet runs >= 80 ms
+    while i < len(quiet):
+        if quiet[i]:
+            j = i
+            while j < len(quiet) and quiet[j]:
+                j += 1
+            if j - i >= 8:
+                runs.append((i, j))
+            i = j
+        else:
+            i += 1
+    total, lens = len(fr), [len(t) + 8 for t in texts]
+    cuts, acc, used = [], 0, set()
+    for L in lens[:-1]:
+        acc += L
+        exp = total * acc / sum(lens)
+        near = [r for r in runs if abs((r[0] + r[1]) / 2 - exp) < total * 0.12 and r not in used
+                and (not cuts or r[0] > cuts[-1][1])]
+        best = max(near, key=lambda r: (r[1] - r[0]) - abs((r[0] + r[1]) / 2 - exp) * 0.05, default=None)
+        if best is None:
+            best = (int(exp), int(exp))
+        used.add(best)
+        cuts.append(best)
+    edges = [0] + [v for c in cuts for v in c] + [total]
+    return [(edges[2 * k] / 100, edges[2 * k + 1] / 100) for k in range(len(texts))]
+
+
+def build(video, info, work, out):
+    clip_len = info["end"] - info["start"]
+    # One TTS call for the whole narration (natural flow, one request), cut into sentences,
+    # each placed at the moment Gemini gave for it (later if the previous one is still talking)
+    texts = [t for _, t in info["lines"]]
+    voice = work / "voice.wav"
+    if not voice.exists():
+        tts(" ".join(texts), voice)
+    pieces = []
+    for k, (a, b) in enumerate(sentence_bounds(voice, texts)):
+        pf = work / f"s{k}.wav"
+        ff("-i", str(voice), "-af", f"atrim={a:.2f}:{b + 0.05:.2f},asetpts=PTS-STARTPTS", str(pf))
+        pieces.append((pf, duration(pf)))
+    speed = 1.0
+    while True:
+        placed, cursor = [], 0.25
+        for (t, text), (pf, d) in zip(info["lines"], pieces):
+            at = max(t, cursor)
+            placed.append((at, d / speed, text, pf))
+            cursor = at + d / speed + 0.2
+        overflow = cursor - (clip_len - 0.3)
+        if overflow <= 0:
+            break
+        if info["end"] < info["src_dur"] - 0.1:  # first lengthen the clip, as far as the video goes
+            info["end"] = min(info["src_dur"], info["end"] + overflow)
+            clip_len = info["end"] - info["start"]
+        elif speed < 1.25:
+            speed = min(1.25, speed + 0.05)
+        else:
+            raise RuntimeError("narration does not fit the clip")
+    # Captions: 2-3 word chunks spread over each line's audio
+    caps = []
+    for at, d, text, _ in placed:
+        words = text.split()
+        chunks = [" ".join(words[i:i + 2]) for i in range(0, len(words), 2)]
+        for j, c in enumerate(chunks):
+            caps.append((at + d * j / len(chunks), at + d * (j + 1) / len(chunks), c))
+    draws = []
+    for k, (a, b, c) in enumerate(caps):
+        f = work / f"cap{k}.txt"
+        f.write_text(c.upper())
+        draws.append(f"drawtext=fontfile={FONT}:textfile='{f}':fontsize={fit(c.upper(), 88)}:fontcolor=0xFFE600:borderw=8:bordercolor=black"
+                     f":x=(w-text_w)/2:y=1380:enable='between(t,{a:.2f},{b:.2f})'")
+    import textwrap
+    for k, line in enumerate(textwrap.wrap(info["hook"].upper(), 18)[:2]):
+        hook = work / f"hook{k}.txt"
+        hook.write_text(line)
+        draws.append(f"drawtext=fontfile={FONT}:textfile='{hook}':fontsize={fit(line, 84)}:fontcolor=white:borderw=6:bordercolor=black"
+                     f":box=1:boxcolor=0xE5141B@0.92:boxborderw=18:x=(w-text_w)/2:y={230 + k * 120}:enable='lt(t,3.5)'")
+    vf = ("[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:3,"
+          "eq=brightness=-0.08[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,fps=30," + ",".join(draws) + "[v]")
+    inputs, mix = [], "[0:a]volume=0.6[o];"
+    for k, (at, d, text, pf) in enumerate(placed, 1):
+        ms = int(at * 1000)
+        inputs += ["-i", str(pf)]
+        tempo = f"atempo={speed:.2f}," if speed > 1 else ""
+        mix += f"[{k}:a]{tempo}aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[n{k}];"
+    # narration on top; the original sound ducks under it and comes back up in the pauses
+    mix += "".join(f"[n{k}]" for k in range(1, len(placed) + 1))
+    mix += f"amix=inputs={len(placed)}:normalize=0,apad,asplit[nv1][nv2];"
+    mix += "[o][nv1]sidechaincompress=threshold=0.015:ratio=14:attack=15:release=450[duck];"
+    mix += "[duck][nv2]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[a]"
+    ff("-ss", f"{info['start']:.2f}", "-to", f"{info['end']:.2f}", "-i", str(video), *inputs,
+       "-filter_complex", vf + ";" + mix, "-map", "[v]", "-map", "[a]",
+       "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p",
+       "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-movflags", "+faststart", str(out))
+    return placed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--video", required=True)
+    ap.add_argument("--account", required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--work", help="reuse a work dir (keeps download, Gemini answer and voice)")
+    args = ap.parse_args()
+    work = pathlib.Path(args.work) if args.work else pathlib.Path(tempfile.mkdtemp(prefix="animal_"))
+    src = work / f"{args.video}.mp4"
+    if not src.exists():
+        subprocess.run(["yt-dlp", "-q", "--no-warnings", "-o", str(src),
+                        f"https://www.tiktok.com/@{args.account}/video/{args.video}"], check=True)
+    cache = work / "analysis.json"
+    info = json.loads(cache.read_text()) if cache.exists() else analyze(src, work)
+    cache.write_text(json.dumps(info, ensure_ascii=False))
+    print(json.dumps(info, ensure_ascii=False, indent=1))
+    out = pathlib.Path(args.out or REPO / "output" / f"hewan-{args.video}.mp4")
+    out.parent.mkdir(exist_ok=True)
+    placed = build(src, info, work, out)
+    print("narration:", [(round(a, 1), round(d, 1), t) for a, d, t, _ in placed], "clip", info["start"], info["end"])
+    print(f"Built {out} ({out.stat().st_size / 1e6:.1f} MB, {duration(out):.1f} s)")
+
+
+if __name__ == "__main__":
+    main()
