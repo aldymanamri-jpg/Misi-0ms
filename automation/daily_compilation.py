@@ -237,19 +237,10 @@ def build(picks, number, work, out):
 
 
 def channel_state():
-    """Used TikTok IDs and last number, read back from the channel itself (descriptions carry the IDs),
-    so scheduled sessions that cannot push to GitHub still never repeat a video."""
-    r = subprocess.run(["node", "channel-state.js"], cwd=UPLOADER, capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("Could not read channel state; nothing uploaded. " + r.stderr[-300:])
-    used, last = set(), 0
-    for line in r.stdout.splitlines():
-        v = json.loads(line)
-        used |= set(re.findall(r"\b(7\d{18})\b", v["description"]))
-        m = re.search(r"Idealis #(\d+)", v["title"])
-        if m:
-            last = max(last, int(m.group(1)))
-    return used, last
+    """Used TikTok IDs and last number, read back from the channel (see channel.py)."""
+    from channel import ids_from_descriptions, last_number, read_channel
+    lines = read_channel()
+    return ids_from_descriptions(lines), last_number(lines)
 
 
 def main():
