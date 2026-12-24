@@ -139,11 +139,16 @@ def analyze(video, work):
     return {"src_dur": dur, "start": s, "end": e, "hook": a["hook"], "title": a["judul"], "animal": a["hewan"], "lines": lines}
 
 
+def tts_body(text):
+    """TTS request with the narration alone: the backup TTS model reads any style instruction aloud,
+    which shifted every sentence and caption by one."""
+    return {"contents": [{"parts": [{"text": text}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}}
+
+
 def tts(text, out):
-    part = call(TTS_MODELS, {
-        "contents": [{"parts": [{"text": "Bicara cepat, energik, dan dramatis seperti narator video TikTok, jeda antar kalimat singkat: " + text}]}],
-        "generationConfig": {"responseModalities": ["AUDIO"],
-                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}})
+    part = call(TTS_MODELS, tts_body(text))
     data, mime = base64.b64decode(part["inlineData"]["data"]), part["inlineData"]["mimeType"]
     raw = out.with_suffix(".raw.wav")
     if mime.startswith("audio/wav") or data[:4] == b"RIFF":
@@ -192,6 +197,23 @@ def sentence_bounds(wav, texts):
     return [(edges[2 * k] / 100, edges[2 * k + 1] / 100) for k in range(len(texts))]
 
 
+def place(wanted, durs, clip_len, gap=0.2, lead=0.25, tail=0.3):
+    """Start time for each line: as close to its wanted moment as possible, never overlapping, all inside
+    the clip. Lines go forward from their wanted time; if the end is too tight they are pulled earlier.
+    None if the speech cannot fit at all."""
+    if lead + sum(durs) + gap * (len(durs) - 1) > clip_len - tail:
+        return None
+    at, cursor = [], lead
+    for w, d in zip(wanted, durs):
+        at.append(max(w, cursor))
+        cursor = at[-1] + d + gap
+    limit = clip_len - tail
+    for k in range(len(at) - 1, -1, -1):  # backward pass: pull lines earlier where they run past the end
+        at[k] = min(at[k], limit - durs[k])
+        limit = at[k] - gap
+    return at
+
+
 def build(video, info, work, out):
     clip_len = info["end"] - info["start"]
     # One TTS call for the whole narration (natural flow, one request), cut into sentences,
@@ -207,16 +229,13 @@ def build(video, info, work, out):
         pieces.append((pf, duration(pf)))
     speed = 1.0
     while True:
-        placed, cursor = [], 0.25
-        for (t, text), (pf, d) in zip(info["lines"], pieces):
-            at = max(t, cursor)
-            placed.append((at, d / speed, text, pf))
-            cursor = at + d / speed + 0.2
-        overflow = cursor - (clip_len - 0.3)
-        if overflow <= 0:
+        at = place([t for t, _ in info["lines"]], [d / speed for _, d in pieces], clip_len)
+        if at is not None:
+            placed = [(a, d / speed, text, pf) for a, (_, text), (pf, d) in zip(at, info["lines"], pieces)]
             break
+        need = sum(d / speed + 0.2 for _, d in pieces) + 0.55 - clip_len
         if info["end"] < info["src_dur"] - 0.1:  # first lengthen the clip, as far as the video goes
-            info["end"] = min(info["src_dur"], info["end"] + overflow)
+            info["end"] = min(info["src_dur"], info["end"] + max(need, 0.5))
             clip_len = info["end"] - info["start"]
         elif speed < 1.25:
             speed = min(1.25, speed + 0.05)
