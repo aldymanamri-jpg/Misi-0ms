@@ -1,0 +1,11 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Mitos atau fakta? Jangkrik bisa dipake buat ngukur suhu udara. Tebak dulu!","gap":3.2,"tick":3,"sfx":[["Mitos","whoosh",-0.1,0.8],["Jangkrik","pop",0,0.7]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","text":"Jawabannye... fakta!","sfx":[["fakta!","stamp",0,1],["fakta!","sparkle",0.1,0.7]]},
+ {"id":"l03","who":"jangkrik","voice":"Puck","text":"Akhirnye ada nyang ngakuin bakat gue!","sfx":[["Akhirnye","pop",-0.05,0.7]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Jangkrik itu hewan berdarah dingin. Makin panas udaranye, badannye makin gesit, jadi bunyinye makin sering.","sfx":[["panas","whoosh",0,0.6],["sering.","ding",0,0.6]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Taun delapan belas sembilan puluh tujuh, ilmuwan Amerika, Amos Dolbear, nulis rumusnye.","sfx":[["Taun","scratch",-0.1,0.6],["rumusnye.","stamp",0,0.6]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","text":"Itung bunyinye dua puluh lima detik, bagi tiga, tambah empat. Itu kira-kira suhu udara dalem derajat Celsius.","sfx":[["Itung","click",0,0.8],["bagi","tick",0,0.8],["tambah","tick",0,0.8],["Celsius.","ding",0,0.7]]},
+ {"id":"l07","who":"nar","voice":"Fenrir","text":"Tapi inget, rumus ini dibikin buat jenis jangkrik tertentu di Amerika. Jangkrik kampung lu belom tentu akurat.","sfx":[["Tapi","scratch",-0.1,0.8],["akurat.","thud",0,0.6]]},
+ {"id":"l08","who":"jangkrik","voice":"Puck","text":"Lagian gue bunyi buat nyari jodoh, bukan buat jadi pegawai BMKG!","sfx":[["jodoh,","heart",0,0.7],["BMKG!","boom",0,0.5]]},
+ {"id":"l09","who":"nar","voice":"Fenrir","text":"Mitos apa lagi nyang mau dibongkar? Tulis di komen!","gap":0.6,"sfx":[["komen!","pop",0,0.8]]}
+]

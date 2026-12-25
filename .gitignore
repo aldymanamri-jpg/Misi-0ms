@@ -5,3 +5,7 @@ frames-*/
 *.png
 node_modules/
 .env
+
+# hasil render & aset besar per video (bisa dibuat ulang)
+sok-tahu/animasi-tes/out/
+*.mp4
