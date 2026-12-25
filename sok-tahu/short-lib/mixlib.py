@@ -6,6 +6,7 @@ SR=48000; FPS=30
 exec(block(9,14))            # load_mp3
 exec(block(92,155))          # rng, env, noise, lp, fastlp, sweep, sfx
 exec(block(202,219))         # BGM synths
+exec(open(ROOT+"/../short-lib/sfx2.py").read())  # efek tambahan + variasi
 BASS=[[38,45,38,45],[38,45,37,36],[34,41,34,41],[33,40,33,37]]
 MEL=[[62,None,65,None,64,63,62,None],[None,None,69,None,68,None,67,None],[65,None,62,None,58,None,62,63],[64,None,61,None,57,None,None,None]]
 MEL2=[[69,None,None,70,69,None,65,None],[62,None,None,64,65,None,66,None],[67,None,65,None,62,None,58,None],[57,58,59,60,61,None,None,None]]
@@ -79,8 +80,7 @@ def put(tt,x,g=1.0):
     s=int(max(0,tt)*SR); fx[s:s+len(x)]+=x*g
 cache={}
 for lid,w,name,off,g in C:
-    if name not in cache: cache[name]=sfx(name)
-    put(wt(lid,w)+off,cache[name],g)
+    put(wt(lid,w)+off,sfx(name),g)
 EXTRA()
 fx=fx[:N]
 # BGM sections

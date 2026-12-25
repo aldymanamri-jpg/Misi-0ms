@@ -26,6 +26,11 @@ Channel: **Sok Tahu** (@soktahubanget, UCMMwSKOQojwMWgaGBhk9R2A). Narator: masko
 4. Tulis ke `sok-tahu/autopilot-log.md`: tanggal, judul, video ID, format, backsound, catatan. Commit (kode/naskah/spec/log aja) dan push ke `claude/gifted-ritchie-wdv0n3`.
 5. Seminggu sekali (putaran pertama tiap Senin): tarik analytics (Zapier raw GET `youtubeanalytics.googleapis.com/v2/reports`, dimensions=video, 7 hari terakhir) dan tulis ringkasan + format paling bagus di log. Ide minggu depan diberatin ke format yang menang.
 
+## Tempo & efek suara (wajib)
+- `buat.sh` otomatis ngerapihin suara (`rapih.py`): buang diam awal/akhir, jeda tengah kalimat dipendekin, tempo 1,08. Jeda antar baris default 0,1 detik; pakai `gap` lebih besar cuma buat momen sengaja (hitung mundur, punchline).
+- Kalimat narasi pendek-pendek dan padat; target 35–50 detik.
+- Efek suara jangan itu-itu aja. Selain pop/whoosh/ding/stamp/boom/scratch/tick/riser/slurp/sparkle/click/heart/thud/crowd/honk/bell, ada: boing, slide_up, slide_down, womp (gagal), tada, rimshot (punchline), drumroll (sebelum jawaban), zap, glitch, camera, cash (duit), heartbeat, gong, type, bubble_pop, swish; horor: creak, whisper, sting. Pemanggilan berulang otomatis divariasi nadanya. Tiap Short minimal 6 jenis efek beda.
+
 ## Batas & catatan
 - Kuota upload YouTube API sekitar 6 video/hari (1.600 unit per upload).
 - Video panjang (>7 MB) nggak bisa diupload lewat jalur ini. Render-nya boleh, tapi upload tetap oleh pemilik.

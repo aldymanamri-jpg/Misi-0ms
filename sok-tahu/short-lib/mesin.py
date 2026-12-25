@@ -6,7 +6,7 @@ import os, sys, json
 ROOT=os.path.abspath(sys.argv[1]); M=json.load(open(ROOT+"/meta.json")); NAME=M["name"]; TWIST=M["twist"]; END=M["end"]
 _N=json.load(open(ROOT+"/naskah.json"))
 if M.get("bgm"): BGM_FILE=os.path.dirname(os.path.abspath(__file__))+f"/../backsound/{M['bgm']}.mp3"; BGM_GAIN=M.get("bgm_gain",1.0)
-GAP={x["id"]:x.get("gap",0.3) for x in _N}
+GAP={x["id"]:x.get("gap",0.1) for x in _N}
 C=[(x["id"],s[0],s[1],s[2] if len(s)>2 else 0,s[3] if len(s)>3 else 0.8) for x in _N for s in x.get("sfx",[])]
 def EXTRA():
     for x in _N:
