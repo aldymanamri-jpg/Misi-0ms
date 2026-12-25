@@ -11,6 +11,7 @@ Channel: **Sok Tahu** (@soktahubanget, UCMMwSKOQojwMWgaGBhk9R2A). Narator: masko
 - Jangan minta API key di chat. Gemini key ada di network secret environment (header `x-goog-api-key: placeholder`).
 
 ## Tiap putaran: bikin 2 Short dan upload
+0. **Utang upload dulu:** kalau di log ada baris `(nunggu upload)`, cek playlist uploads channel (raw GET `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=UUMMwSKOQojwMWgaGBhk9R2A&maxResults=10`, query ditaruh di url) biar nggak dobel, lalu upload pakai Drive id di catatan (metadata: lihat naskah + aturan di bawah). Kalau Zapier bilang 429/"throttled", jangan diulang-ulang: coba sekali lagi di akhir putaran, kalau masih gagal biarin `(nunggu upload)` dan lanjut bikin Short (video baru juga ditandai nunggu upload).
 1. `git fetch origin claude/gifted-ritchie-wdv0n3 && git checkout claude/gifted-ritchie-wdv0n3` (kalau belum), lalu `cd sok-tahu/animasi-tes && npm ci` (kalau node_modules belum ada). Install yt-dlp nggak perlu.
 2. Buka `sok-tahu/IDE-MINGGU-*.md` (minggu terbaru) dan `sok-tahu/autopilot-log.md`. Ambil **2 ide berikutnya** yang belum ada di log, urut sesuai jadwal. Kalau ide minggu ini habis, tulis `IDE-MINGGU-<n+1>.md` dulu dengan pola yang sama (28 Short, 6 format digilir: BYG, MF, GK, T3, INT, HOR), lalu lanjut.
 3. Per Short (contoh lengkap: `sok-tahu/s-jangkrik/` + `animasi-tes/src/mesin/shorts/jangkrik.tsx`):
