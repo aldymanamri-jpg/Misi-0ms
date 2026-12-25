@@ -14,6 +14,9 @@ FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 TEXT_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash"]
 TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]
 VOICE = "Charon"  # warm, storytelling male voice
+sys.path.insert(0, str(ROOT))
+from music import MOODS, bed, fetch as fetch_music  # noqa: E402
+
 MAXW = 960  # px: on-screen text never wider than this
 
 
@@ -120,6 +123,8 @@ def analyze(video, work):
         " \"teks_bawaan\": true/false (apakah ada subtitle/caption/teks besar yang tertanam di video, selain watermark kecil),\n"
         " \"hewan\": nama hewan dalam bahasa Indonesia,\n"
         " \"mulai\": detik, \"selesai\": detik (potongan terbaik 20-45 detik yang mencakup masalah, proses, dan hasil),\n"
+        " \"musik\": satu kunci backsound yang paling cocok dengan suasana video, dari daftar: "
+        + ", ".join(f"{k} ({v[1]})" for k, v in MOODS.items()) + ",\n"
         " \"hook\": teks hook 3-6 kata huruf kapital untuk layar,\n"
         " \"judul\": judul YouTube bahasa Indonesia maks 70 karakter, memancing rasa penasaran,\n"
         " \"narasi\": [{\"t\": detik dari awal VIDEO ASLI, \"teks\": satu kalimat pendek}] 5-8 kalimat}.\n"
@@ -136,7 +141,7 @@ def analyze(video, work):
     if not a.get("relevan") or a.get("teks_bawaan") or not (0 <= s < e and 15 <= e - s <= 50):
         raise RuntimeError(f"video not usable: {a}")
     lines = sorted(((float(n["t"]) - s, n["teks"].strip()) for n in a["narasi"] if s <= float(n["t"]) < e))
-    return {"src_dur": dur, "start": s, "end": e, "hook": a["hook"], "title": a["judul"], "animal": a["hewan"], "lines": lines}
+    return {"src_dur": dur, "music": a.get("musik") if a.get("musik") in MOODS else "dreamy-sad", "start": s, "end": e, "hook": a["hook"], "title": a["judul"], "animal": a["hewan"], "lines": lines}
 
 
 def tts_body(text):
@@ -270,9 +275,16 @@ def build(video, info, work, out):
         mix += f"[{k}:a]{tempo}aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[n{k}];"
     # narration on top; the original sound ducks under it and comes back up in the pauses
     mix += "".join(f"[n{k}]" for k in range(1, len(placed) + 1))
-    mix += f"amix=inputs={len(placed)}:normalize=0,apad,asplit[nv1][nv2];"
+    mix += f"amix=inputs={len(placed)}:normalize=0,apad,asplit=3[nv1][nv2][nv3];"
     mix += "[o][nv1]sidechaincompress=threshold=0.015:ratio=14:attack=15:release=450[duck];"
-    mix += "[duck][nv2]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[a]"
+    track = fetch_music(info.get("music", "dreamy-sad"), work)
+    if track:  # backsound under everything, ducked further while the narrator talks
+        k = len(placed) + 1
+        inputs += ["-i", str(track)]
+        mix += bed(k, info["end"] - info["start"], "[nv3]", "mus") + ";"
+        mix += "[duck][nv2][mus]amix=inputs=3:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[a]"
+    else:
+        mix += "[nv3]anullsink;[duck][nv2]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[a]"
     ff("-ss", f"{info['start']:.2f}", "-to", f"{info['end']:.2f}", "-i", str(video), *inputs,
        "-filter_complex", vf + ";" + mix, "-map", "[v]", "-map", "[a]",
        "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p",

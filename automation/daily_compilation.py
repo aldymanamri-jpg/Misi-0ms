@@ -223,13 +223,24 @@ def build(picks, number, work, out):
     allt.write_text("".join(f"file '{s}'\n" for s in seg_files))
     joined = work / "joined.mp4"
     ff("-f", "concat", "-safe", "0", "-i", str(allt), "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", str(joined))
-    inputs, fc, mix = [], "", "[0:a]"
+    inputs, fc, mix = [], "[0:a]asplit[prog][key];", "[prog]"
     for k, (name, at) in enumerate(sfx_at, 1):
         ms = int(at * 1000)
         inputs += ["-i", str(work / "whoosh.wav" if name == "whoosh" else SFX / f"{name}.mp3")]
         fc += f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,volume={SFX_VOL.get(name, 1.0)},adelay={ms}|{ms}[s{k}];"
         mix += f"[s{k}]"
-    fc += f"{mix}amix=inputs={len(sfx_at) + 1}:normalize=0:duration=first,alimiter=limit=0.9[a]"
+    # Backsound (rotating comedy moods), ducked under the clips' own sound
+    from music import IDEALIS_ROTATION, bed, fetch
+    track = fetch(IDEALIS_ROTATION[number % len(IDEALIS_ROTATION)], work)
+    n_in = len(sfx_at) + 1
+    if track:
+        inputs += ["-i", str(track)]
+        fc += bed(len(sfx_at) + 1, duration(joined), "[key]", "mus") + ";"
+        mix += "[mus]"
+        n_in += 1
+    else:
+        fc += "[key]anullsink;"
+    fc += f"{mix}amix=inputs={n_in}:normalize=0:duration=first,alimiter=limit=0.9[a]"
     ff("-i", str(joined), *inputs, "-filter_complex", fc, "-map", "0:v", "-map", "[a]",
        "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p",
        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out))
