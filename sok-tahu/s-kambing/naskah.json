@@ -1,0 +1,11 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Bayangin kambing lu tiba-tiba bisa ngomong.","sfx":[["Bayangin","whoosh",-0.1,0.8],["ngomong.","boing2",0,0.7]]},
+ {"id":"l02","who":"kambing","voice":"Puck","text":"Mbeee... eh maksud gue, halo bos! Rumput hari ini kurang garing!","sfx":[["Mbeee...","pop",0,0.7],["garing!","bruh",0,0.8]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Nyang bikin kaget, logat embeknye bisa beda-beda!","sfx":[["logat","vineboom",0,0.9]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Taun dua ribu dua belas, peneliti di London ngerekam suara anak-anak kambing.","sfx":[["Taun","swish",-0.1,0.7],["ngerekam","camera",0,0.8]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Anak kambing nyang gede bareng, embeknye makin mirip. Kayak logat nyang ketularan temen tongkrongan.","sfx":[["bareng,","pop",0,0.6],["mirip.","ding",0,0.7],["tongkrongan.","rizz",0,0.6]]},
+ {"id":"l06","who":"kambing","voice":"Puck","text":"Pantesan embek gue kebawa-bawa si Joni. Tiap hari nongkrong bareng!","sfx":[["Joni.","huhcat",0,0.8],["bareng!","rimshot",0,0.7]]},
+ {"id":"l07","who":"nar","voice":"Fenrir","text":"Jadi suara kambing bukan cuma bawaan lahir, tapi juga ketularan lingkungan.","sfx":[["bukan","scratch",-0.1,0.6],["lingkungan.","tada2",0,0.6]]},
+ {"id":"l08","who":"kambing","voice":"Puck","text":"Makanye bos, jangan kandangin gue deket ayam. Ntar gue ikut berkokok!","sfx":[["ayam.","slide_up",0,0.6],["berkokok!","catlaugh",0.05,0.7]]},
+ {"id":"l09","who":"nar","voice":"Fenrir","text":"Hewan apa lagi nyang mau dibikin ngomong? Tulis di komen!","gap":0.6,"sfx":[["komen!","bubble_pop",0,0.8]]}
+]

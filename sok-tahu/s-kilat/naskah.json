@@ -1,0 +1,11 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Mitos atau fakta? Kilat nggak pernah nyamber tempat nyang sama dua kali. Tebak dulu!","gap":3.2,"tick":3,"sfx":[["Mitos","whoosh",-0.1,0.8],["Kilat","zap",0,0.7]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","text":"Jawabannye... mitos!","sfx":[["mitos!","salah",0,0.9],["mitos!","stamp",0.05,0.8]]},
+ {"id":"l03","who":"petir","voice":"Kore","text":"Siapa bilang? Gue mah demen nyang tinggi-tinggi!","sfx":[["Siapa","zap",-0.05,0.6],["tinggi-tinggi!","rizz",0,0.7]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Gedung Empire State di New York kesamber kilat rata-rata dua puluh tiga kali setaun!","sfx":[["Empire","swish",-0.1,0.7],["kesamber","ledakan",0,0.6],["setaun!","vineboom",0,0.8]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Soalnye gedungnye paling tinggi di sekitarnye, jadi kilat paling gampang lewat situ.","sfx":[["tinggi","slide_up",0,0.6],["situ.","ding",0,0.6]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","text":"Malah ada penjaga taman di Amerika, Roy Sullivan, kesamber tujuh kali seumur idup. Dan selamet!","sfx":[["tujuh","dundun",0,0.7],["selamet!","kaget",0,0.7]]},
+ {"id":"l07","who":"petir","voice":"Kore","text":"Itu bukan dendam ya. Itu kebetulan... kayaknye.","sfx":[["dendam","glitch",0,0.5],["kayaknye.","huhcat",0.05,0.8]]},
+ {"id":"l08","who":"nar","voice":"Fenrir","text":"Jadi pas ada petir, jangan diem di tempat tinggi atau lapangan terbuka. Masuk ke bangunan!","sfx":[["jangan","scratch",-0.1,0.6],["bangunan!","benar",0,0.7]]},
+ {"id":"l09","who":"nar","voice":"Fenrir","text":"Mitos apa lagi nyang mau dibongkar? Tulis di komen!","gap":0.6,"sfx":[["komen!","pop",0,0.8]]}
+]
