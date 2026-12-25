@@ -30,6 +30,7 @@ Channel: **Sok Tahu** (@soktahubanget, UCMMwSKOQojwMWgaGBhk9R2A). Narator: masko
 - `buat.sh` otomatis ngerapihin suara (`rapih.py`): buang diam awal/akhir, jeda tengah kalimat dipendekin, tempo 1,08. Jeda antar baris default 0,1 detik; pakai `gap` lebih besar cuma buat momen sengaja (hitung mundur, punchline).
 - Kalimat narasi pendek-pendek dan padat; target 35–50 detik.
 - Efek suara jangan itu-itu aja. Selain pop/whoosh/ding/stamp/boom/scratch/tick/riser/slurp/sparkle/click/heart/thud/crowd/honk/bell, ada: boing, slide_up, slide_down, womp (gagal), tada, rimshot (punchline), drumroll (sebelum jawaban), zap, glitch, camera, cash (duit), heartbeat, gong, type, bubble_pop, swish; horor: creak, whisper, sting. Pemanggilan berulang otomatis divariasi nadanya. Tiap Short minimal 6 jenis efek beda.
+- Efek meme asli dari myinstants ada di `sok-tahu/sfx-mi/` (panggil pakai nama file tanpa .mp3): vineboom, bruh, rizz, catlaugh, huhcat, animewow, ledakan, kaget, buzzer, tulang, kentut, drumroll, benar, salah, biola-sedih, dundun, jangkrik-sepi, tepuk, ketawa, tada2, kaching, boing2, siul-jatuh, siul-slide, scratch2, ohno, notif, tegang, riser-sinema; horor: bel-horor, pintu-horor, detak, flatline, jumpscare. Pakai 2–3 efek meme per Short buat momen paling lucu/kaget, jangan semua baris. Jangan pakai suara orang nyata/tokoh publik dari myinstants.
 
 ## Batas & catatan
 - Kuota upload YouTube API sekitar 6 video/hari (1.600 unit per upload).

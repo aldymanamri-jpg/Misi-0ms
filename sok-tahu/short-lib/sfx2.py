@@ -81,9 +81,17 @@ ALT={"pop":["pop","bubble_pop","pop","boing"],"whoosh":["whoosh","swish","whoosh
 def _resamp(y,k):
     if abs(k-1)<1e-3: return y
     idx=np.arange(0,len(y)-1,k); return np.interp(idx,np.arange(len(y)),y).astype(np.float32)
+_MI=os.path.abspath(ROOT+"/../sfx-mi"); _micache={}
+def _mi(name):
+    if name not in _micache: _micache[name]=load_mp3(f"{_MI}/{name}.mp3")*0.55
+    return _micache[name]
+MI=sorted(f[:-4] for f in os.listdir(_MI) if f.endswith(".mp3")) if os.path.isdir(_MI) else []
+for k,extra in {"pop":["boing2"],"stamp":["vineboom"],"thud":["vineboom"],"ding":["benar"],"scratch":["scratch2"],"boom":["ledakan"],"riser":["riser-sinema"]}.items():
+    if all(e in MI for e in extra): ALT.setdefault(k,[k]); ALT[k]=ALT[k]+extra
 def sfx(name):
     n=_cnt.get(name,0); _cnt[name]=n+1
     real=name
     if name in ALT and n>0: real=ALT[name][n%len(ALT[name])]
+    if real in MI: return _mi(real)  # rekaman asli myinstants: jangan di-resample
     y=_new(real) if real in NEW else _sfx_old(real)
     return _resamp(y,float(_rs.uniform(0.88,1.14)))
