@@ -1,0 +1,11 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","style":"Ucapkan dengan suara pelan, tegang, dan misterius, seperti cerita horor","text":"Jam tiga pagi. Lu kebangun, tapi badan lu kagak bisa gerak sama sekali.","sfx":[["Jam","bel-horor",-0.2,0.5],["gerak","heartbeat",0,0.8]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","style":"Ucapkan dengan suara pelan, tegang, dan misterius, seperti cerita horor","text":"Dada kerasa berat. Terus di pojok kamar, kayak ada bayangan nyang ngeliatin lu.","sfx":[["berat.","detak",0,0.6],["pojok","whisper",0,0.8],["ngeliatin","sting",0,0.8]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Orang bilang ini ketindihan. Tapi ilmuwan punya penjelasan laen.","sfx":[["ketindihan.","dundun",0,0.6],["ilmuwan","scratch",-0.1,0.7]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Namanye sleep paralysis. Otak lu udah bangun, tapi badan masih dikunci kayak pas lagi mimpi.","sfx":[["sleep","swish",-0.1,0.7],["dikunci","click",0,0.8]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Pas mimpi, otak sengaja ngelumpuhin otot, biar lu kagak ikut gerak-gerak beneran.","sfx":[["ngelumpuhin","thud",0,0.6],["beneran.","ding",0,0.6]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","style":"Ucapkan dengan suara pelan, tegang, dan misterius, seperti cerita horor","text":"Karena masih setengah mimpi, otak bisa bikin halusinasi. Bayangan, suara, sampe rasa ditindih.","sfx":[["halusinasi.","glitch",0,0.6],["ditindih.","pintu-horor",0,0.5]]},
+ {"id":"l07","who":"nar","voice":"Fenrir","text":"Menurut penelitian, kira-kira delapan persen orang pernah ngalamin ini.","sfx":[["delapan","vineboom",0,0.8]]},
+ {"id":"l08","who":"nar","voice":"Fenrir","text":"Biasanye cuma beberapa detik sampe beberapa menit, terus ilang sendiri. Jadi tenang aje.","sfx":[["ilang","slide_up",0,0.6],["aje.","tada",0,0.5]]},
+ {"id":"l09","who":"nar","voice":"Fenrir","style":"Ucapkan dengan suara pelan, tegang, dan misterius, seperti cerita horor","text":"Lu pernah ketindihan? Ceritain di komen... kalo berani.","gap":0.7,"sfx":[["berani.","jumpscare",0.1,0.35]]}
+]

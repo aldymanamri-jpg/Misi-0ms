@@ -1,0 +1,8 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Misi nol milidetik! Pause videonye pas angkanye nol koma nol nol.","sfx":[["Misi","whoosh",-0.1,0.8],["milidetik!","glitch",0,0.6],["Pause","click",0,0.8]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","text":"Siap... mulai!","gap":4.3,"tick":3,"sfx":[["Siap...","drumroll",-0.2,0.5],["mulai!","zap",0,0.7]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Dapet? Angka nol koma nol nol cuma nongol satu frame. Sepertiga puluh detik doang!","sfx":[["Dapet?","huhcat",0,0.8],["frame.","camera",0,0.7],["doang!","vineboom",0,0.8]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Padahal reaksi manusia rata-rata sekitar dua ratus lima puluh milidetik. Susah, kan?","sfx":[["reaksi","slide_down",0,0.6],["kan?","bruh",0.05,0.7]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Nggak dapet? Ulang dari awal. Tenang, gue tungguin.","sfx":[["Ulang","scratch2",0,0.7],["tungguin.","pop",0,0.6]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","text":"Nyang dapet, screenshot dan kirim di komen! Nyang gagal, tulis lu dapet angka berapa!","gap":0.6,"sfx":[["screenshot","camera",0,0.8],["komen!","benar",0,0.6],["berapa!","bubble_pop",0,0.8]]}
+]
