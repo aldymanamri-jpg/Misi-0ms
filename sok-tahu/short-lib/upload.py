@@ -4,7 +4,12 @@ import json,sys,subprocess,os,tempfile
 E=os.environ
 t=json.loads(subprocess.run(["curl","-s","-m","30","https://oauth2.googleapis.com/token","-d","client_id="+E["YOUTUBE_CLIENT_ID"],"-d","client_secret="+E["YOUTUBE_CLIENT_SECRET"],"-d","refresh_token="+E["YOUTUBE_REFRESH_TOKEN"],"-d","grant_type=refresh_token"],capture_output=True,text=True).stdout)
 if "access_token" not in t: print("TOKEN GAGAL", t.get("error"), t.get("error_description")); sys.exit(2)
-tok=t["access_token"]; path=sys.argv[1]; meta=json.load(open(sys.argv[2])); size=os.path.getsize(path)
+tok=t["access_token"]
+SOKTAHU="UCMMwSKOQojwMWgaGBhk9R2A"
+ch=json.loads(subprocess.run(["curl","-s","-m","30","-H",f"Authorization: Bearer {tok}","https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"],capture_output=True,text=True).stdout)
+ids=[c["id"] for c in ch.get("items",[])]
+if SOKTAHU not in ids: print("SALAH CHANNEL: kredensial ini bukan channel Sok Tahu", ids, "- JANGAN upload, pakai Zapier"); sys.exit(3)
+path=sys.argv[1]; meta=json.load(open(sys.argv[2])); size=os.path.getsize(path)
 body={"snippet":{"title":meta["title"],"description":meta["description"],"tags":meta.get("tags",[]),"categoryId":"24","defaultLanguage":"id","defaultAudioLanguage":"id"},
       "status":{"privacyStatus":meta.get("privacy","public"),"selfDeclaredMadeForKids":False}}
 bf=tempfile.NamedTemporaryFile("w",suffix=".json",delete=False); bf.write(json.dumps(body)); bf.close()
