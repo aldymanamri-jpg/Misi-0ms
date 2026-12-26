@@ -80,10 +80,42 @@ def list_candidates(accounts, cache, lister=_ytdlp_list):
 THEME = re.compile(r"bot ?fl|larva|cuterebra|warble|wolf ?worm|maggot|mango ?worm|parasit|\btick|belatung|kutu|caplak", re.I)
 
 
-def pick(cands, used, n=3):
-    """Unused on-theme videos of 10-90 s, most viewed first."""
+ANIMALS = [("kucing", r"\bcats?\b|kitt|kitten|feline|kucing"), ("anjing", r"\bdogs?\b|pupp|chihuahua|canine|anjing")]
+PARASITES = [("kutu", r"\btick|caplak|kutu"), ("ulat", r"mango ?worm|wolf ?worm"),
+             ("larva", r"bot ?fl|larva|cuterebra|warble|maggot|belatung")]
+
+
+CAT_ACCOUNTS = {"tanyaj828", "kellykurtzhals", "megan.blanco", "morganbollinger8"}  # kitten rescuers
+
+
+def kind(title, account=""):
+    """(animal, parasite) from a TikTok title (cut short by TikTok, so a kitten rescuer's account counts as a cat),
+    so consecutive uploads can differ."""
+    t = title.lower()
+    animal = next((a for a, rx in ANIMALS if re.search(rx, t)), "kucing" if account in CAT_ACCOUNTS else "lainnya")
+    parasite = next((p for p, rx in PARASITES if re.search(rx, t)), "lainnya")
+    return animal, parasite
+
+
+def recent_kinds(lines, cands):
+    """Kinds of the channel's animal uploads, newest first (the uploads list is newest first)."""
+    titles = {c[0]: (c[4], c[3]) for c in cands}
+    out = []
+    for line in lines:
+        d = json.loads(line)["description"]
+        m = re.search(r"Sumber video TikTok @([\w.]+): ([67]\d{18})", d)
+        if m and m.group(1) != "idealis92" and m.group(2) in titles:
+            out.append(kind(*titles[m.group(2)]))
+    return out
+
+
+def pick(cands, used, n=3, recent=()):
+    """Unused on-theme videos of 10-90 s, most viewed first, but not the same animal + parasite as the last
+    upload (nor, if there is a choice, the one before)."""
+    recent = list(recent)
     ok = [c for c in cands if c[0] not in used and 10 <= c[2] <= 90 and THEME.search(c[4])]
-    return sorted(ok, key=lambda c: -c[1])[:n]
+    penalty = lambda c: 2 if recent[:1] == [kind(c[4], c[3])] else 1 if kind(c[4], c[3]) in recent[1:2] else 0
+    return sorted(ok, key=lambda c: (penalty(c), -c[1]))[:n]
 
 
 def ff(*args):
@@ -299,7 +331,7 @@ CACHE = ROOT / "state" / "animal_videos.tsv"
 
 def description(animal, account, vid):
     return (f"Kasihan banget {animal.lower()} ini... untung akhirnya ditolong. Kamu bakal tega lihatnya nggak? "
-            "Tulis di komentar!\n\n#shorts #hewan #kucing #penyelamatanhewan #anabul\n\n"
+            f"Tulis di komentar!\n\n#shorts #hewan #{re.sub(r'[^a-z]', '', animal.lower()) or 'hewan'} #penyelamatanhewan #anabul\n\n"
             f"Sumber video TikTok @{account}: {vid}")
 
 
@@ -341,7 +373,8 @@ def main():
         todo = [(args.video, 0, 0, args.account, "")]
     else:
         from channel import ids_from_descriptions, read_channel
-        todo = pick(list_candidates(load_sources(SOURCES), CACHE), ids_from_descriptions(read_channel()))
+        lines, cands = read_channel(), list_candidates(load_sources(SOURCES), CACHE)
+        todo = pick(cands, ids_from_descriptions(lines), recent=recent_kinds(lines, cands))
         if not todo:
             sys.exit("No unused on-theme TikTok video left; nothing uploaded.")
     (REPO / "output").mkdir(exist_ok=True)

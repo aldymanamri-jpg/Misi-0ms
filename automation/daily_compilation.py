@@ -247,6 +247,27 @@ def build(picks, number, work, out):
     return sfx_at
 
 
+def youtube_title(infos, number):
+    """Emotional title like the channel's past hits ("Idealis Kalah..."), from the outcomes Gemini saw.
+    A guessed outcome (Gemini down) makes no claim. Ends with "Idealis #N", which channel.py reads back."""
+    known = [i for i in infos if i["events"] and not any(e.get("guess") for e in i["events"])]
+    lost = sum(any(e["type"] in ("success", "money") for e in i["events"]) for i in known)
+    if lost == 3:
+        lead = "Idealis Kalah 3x Berturut-turut! 😭"
+    elif lost:
+        lead = f"Idealis Kalah {lost}x! 😭" if lost > 1 else "Idealis Kalah! 😭"
+    elif len(known) == len(infos) and all(any(e["type"] == "fail" for e in i["events"]) for i in known):
+        lead = "Semua Gagal! Idealis Menang Telak 😎"
+    else:
+        lead = "Kamu Bisa Jawab? 🤔"
+    tail = f" | Tantangan Logika Idealis #{number} 🤯"
+    hook = (infos[-1]["challenge"] or "").capitalize()
+    room = 100 - len(lead) - len(tail) - 1
+    if len(hook) > room:
+        hook = hook[:room].rsplit(" ", 1)[0]
+    return f"{lead} {hook}{tail}" if hook else lead + tail
+
+
 def channel_state():
     """Used TikTok IDs and last number, read back from the channel (see channel.py)."""
     from channel import ids_from_descriptions, last_number, read_channel
@@ -280,10 +301,7 @@ def main():
     sfx_at = build(picks, number, work, out)
     print("SFX:", sfx_at)
     print(f"Built {out} ({out.stat().st_size / 1e6:.1f} MB, {duration(out):.1f} s)")
-    # Each title different: lead with the hardest (#1) challenge instead of the same words every time
-    hook = picks[-1][1]["challenge"].capitalize()
-    yt_title = (f"{hook} 3 Tantangan Logika Idealis #{number} 🤯" if hook else
-                f"3 Tantangan Logika Idealis #{number} 🤯 #pikirkansecaralogika")[:100]
+    yt_title = youtube_title([info for _, info in picks], number)
     labels = "\n".join(f"{3 - i}. {info['challenge'].capitalize() or info['label'] or 'Tantangan seru'}"
                        for i, (_, info) in enumerate(picks))
     desc = (f"3 tantangan logika dari Idealis92:\n{labels}\n\nKamu bisa jawab yang mana? Tulis di komentar! "
