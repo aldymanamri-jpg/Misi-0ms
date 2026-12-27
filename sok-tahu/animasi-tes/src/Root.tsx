@@ -23,6 +23,7 @@ import { MESIN } from "./mesin";
 import { FreekitiwShort, FREEKITIW_FRAMES } from "./s25/Freekitiw";
 import { Prikitiw, PRIKITIW_FRAMES } from "./prikitiw/Prikitiw";
 import { Tes3D, TES3D_FRAMES } from "./kucing/Tes3D";
+import { Tahu3D, TAHU3D_FRAMES } from "./tes3d/Tahu3D";
 import { Tes25D, TES25D_FRAMES } from "./kucing/Tes25D";
 const SHORTS4 = [S4Short1, S4Short2, S4Short3, S4Short4, S4Short5];
 
@@ -51,6 +52,7 @@ export const RemotionRoot: React.FC = () => {
       </Folder>
       <Composition id="Tes25D" component={Tes25D} durationInFrames={TES25D_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Tes3D" component={Tes3D} durationInFrames={TES3D_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="Tahu3D" component={Tahu3D} durationInFrames={TAHU3D_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="BayiShort" component={BayiShort} durationInFrames={BAYI_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="KecoakShort" component={KecoakShort} durationInFrames={KECOAK_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="IkanShort" component={IkanShort} durationInFrames={IKAN_FRAMES} fps={30} width={1080} height={1920} />
