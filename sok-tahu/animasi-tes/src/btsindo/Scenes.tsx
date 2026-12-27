@@ -73,7 +73,7 @@ export const S01: React.FC<SP> = ({ seg, g }) => {
       </Shot>
       <Shot from={tYap} to={tHari} type="zoom">
         <FotoBg src="promo.jpg" dark={0.35} credit={KR_PROMO} />
-        <Big text="3 MALEM DI GBK! 🎤" at={tYap + 6} y={880} size={130} />
+        <Big text="3 MALEM DI GBK! 🎤" at={tYap + 6} y={760} size={120} />
       </Shot>
       <Shot from={tHari} to={E} type="flash">
         <Grad a="#7C3AED" b="#1E1B4B" />
@@ -207,8 +207,8 @@ export const S06: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="zoom">
       <Shot from={0} to={tTaun} type="cut">
         <Grad a="#0E7490" b="#082F49" />
-        <div style={{ position: "absolute", left: 150, top: 300, fontSize: 300, scale: String(pop(f, tLemb, 10)) }}>🇰🇷</div>
-        <Count at={W("tiga", tLemb, tLemb + 40)} to={3.6} dec={1} dur={30} prefix="$" suffix=" MILIAR" x={1150} y={360} size={170} label="per taun buat ekonomi Korea" />
+        <div style={{ position: "absolute", left: 150, top: 300, fontSize: 300, scale: String(pop(f, 0, 10)) }}>🇰🇷</div>
+        <Count at={12} to={3.6} dec={1} dur={30} prefix="$" suffix=" MILIAR" x={1150} y={360} size={170} label="per taun buat ekonomi Korea" />
         <Badge kind="kira" at={tLemb} src="Hyundai Research Institute" />
         <PN g={g} x={1720} y={1110} size={330} expr="kaget" />
       </Shot>
@@ -336,10 +336,10 @@ export const S11: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="zoom">
       <Shot from={0} to={tOtak} type="cut">
         <Grad a="#7C3AED" b="#1E1B4B" />
-        <Big text="HUBUNGAN PARASOSIAL 🧠" at={tAda} y={130} size={110} color="#F5D0FE" />
+        <Big text="HUBUNGAN PARASOSIAL 🧠" at={0} y={130} size={110} color="#F5D0FE" />
         {/* hp di tangan fans, idola di layar */}
-        <div style={{ position: "absolute", left: 260, top: 300, width: 600, height: 600, background: "#111", border: `10px solid ${C.ink}`, borderRadius: 60, padding: 34, display: "flex", flexWrap: "wrap", gap: 14, alignContent: "center", justifyContent: "center", scale: String(pop(f, tAda, 11)) }}>
-          {[1, 2, 3, 4, 5, 6].map((i) => <Img key={i} src={staticFile(`btsindo/foto/kepala${i}.png`)} style={{ width: 160, height: 160, scale: String(pop(f, tKite + i * 3, 12)) }} />)}
+        <div style={{ position: "absolute", left: 260, top: 300, width: 600, height: 600, background: "#111", border: `10px solid ${C.ink}`, borderRadius: 60, padding: 34, display: "flex", flexWrap: "wrap", gap: 14, alignContent: "center", justifyContent: "center", scale: String(pop(f, 4, 11)) }}>
+          {[1, 2, 3, 4, 5, 6].map((i) => <Img key={i} src={staticFile(`btsindo/foto/kepala${i}.png`)} style={{ width: 160, height: 160, scale: String(pop(f, 8 + i * 4, 12)) }} />)}
         </div>
         <div style={{ position: "absolute", left: 270, top: 920, fontFamily: FONT, fontWeight: 700, fontSize: 20, color: "#fff", background: "rgba(0,0,0,0.55)", padding: "3px 10px", borderRadius: 8 }}>📷 The White House 2022 (domain publik)</div>
         <Kartu at={tKite} x={1300} y={340} w={760} head="KITE" text="Ngerasa kenal deket 💕" e="🥰" />
@@ -370,7 +370,7 @@ export const S12: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="zoom">
       <Shot from={0} to={tLu} type="cut">
         <Grad a="#4C1D95" b="#1E1B4B" />
-        {[["💰", "BTS kaya raya", W("kaya", 0, 20)], ["🇮🇩", "Indonesia kebagian rejeki", W("indonesia", 0, 50)], ["💜", "Suka idola itu wajar", W("perasaan", 0, 80)]].map(([e, t, at], i) => (
+        {[["💰", "BTS kaya raya", 0], ["🇮🇩", "Indonesia kebagian rejeki", W("indonesia", 0, 50)], ["💜", "Suka idola itu wajar", W("perasaan", 0, 80)]].map(([e, t, at], i) => (
           <Kartu key={i} at={at as number} x={720} y={160 + i * 250} w={1100} text={t as string} e={e as string} rot={i % 2 ? 1.5 : -1.5} size={64} />
         ))}
         <PN g={g} x={1700} y={1100} size={420} expr="happy" />
