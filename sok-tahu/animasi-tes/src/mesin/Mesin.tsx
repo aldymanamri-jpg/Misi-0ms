@@ -1,7 +1,7 @@
 /* Mesin Short: one data-driven engine for every Short format (Bayangin, Mitos/Fakta, Gimana Kalau, Top 3, Interaktif).
    A Short = data.json (from short-lib/buat.sh) + a Spec of beats. Each beat = background + items, timed by word anchors. */
 import React from "react";
-import { AbsoluteFill, interpolate, staticFile, Easing, random } from "remotion";
+import { AbsoluteFill, interpolate, staticFile, Easing, random, Img } from "remotion";
 import { Audio } from "@remotion/media";
 import { useCurrentFrame } from "../ep04/frame";
 import { Stamp, Grain, clamp, pop, appear, C, DISPLAY } from "../ep04/lib";
@@ -26,6 +26,7 @@ export type Item = Base &
     | { k: "person"; p: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "happy" | "sleepy" | "side" | "closed"; mouth?: "smile" | "grin" | "o" | "flat" | "sad" | "open"; armL?: number; armR?: number; flip?: boolean; sitting?: boolean; kitiw?: boolean }
     | { k: "char"; c: "cat" | "fish" | "roach" | "baby" | "mosquito"; who?: string; props: Record<string, unknown> }
     | { k: "prop"; p: "sleeper" | "co2" | "flower" | "hole"; props: Record<string, unknown> }
+    | { k: "photo"; src: string; x?: number; y?: number; w?: number; h?: number; rot?: number; frame?: "polaroid" | "plain" | "circle"; label?: string; credit?: string; kb?: number }
     | { k: "emo"; e: string; x: number; y: number; size?: number; rot?: number; bob?: boolean }
     | { k: "bubble"; text: string; x: number; y: number; size?: number; rot?: number }
     | { k: "stamp"; text: string; y?: number; size?: number; color?: string; rot?: number }
@@ -44,7 +45,8 @@ export type Item = Base &
     | { k: "impact"; x?: number; y?: number; r?: number }
   );
 export type Bg =
-  | { set: "kitchen" | "living" | "petshop" | "lab" | "prehistoric" | "kampung" | "malam" | "delivery" | "kamar"; cx?: number; cx2?: number; z?: number; z2?: number; ay?: number; sy?: number; light?: LightMode; dark?: number; punch?: Anchor[]; shake?: Anchor[] }
+  | { set: "kitchen" | "living" | "petshop" | "lab" | "prehistoric" | "kampung" | "malam" | "delivery" | "kamar" | "foto"; src?: string; cx?: number; cx2?: number; z?: number; z2?: number; ay?: number; sy?: number; light?: LightMode; dark?: number; punch?: Anchor[]; shake?: Anchor[] }
+  | { photo: string; blur?: number; dark?: number; kb?: number; credit?: string; pos?: string }
   | { burst: [string, string] }
   | { grad: [string, string] }
   | { solid: string };
@@ -311,6 +313,46 @@ const Title: React.FC<{ at: number; text: string; y?: number; size?: number; col
   );
 };
 
+/* ---------------- foto asli ---------------- */
+export const Credit: React.FC<{ text: string; y?: number }> = ({ text, y = 1535 }) => (
+  <div style={{ position: "absolute", left: 24, top: y, maxWidth: 760, padding: "4px 12px", borderRadius: 10, background: "rgba(0,0,0,0.45)", color: "#F8FAFC", fontFamily: "sans-serif", fontSize: 20, lineHeight: 1.2 }}>📷 {text}</div>
+);
+const PhotoBg: React.FC<{ src: string; blur?: number; dark?: number; kb?: number; bf: number; to: number; pos?: string }> = ({ src, blur = 0, dark = 0.15, kb = 0.08, bf, to, pos = "50% 50%" }) => {
+  const f = useCurrentFrame();
+  const z = interpolate(f, [bf, to], [1.04, 1.04 + kb], clamp);
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", background: "#000" }}>
+      <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, scale: String(z), filter: `blur(${blur}px) saturate(1.08) contrast(1.04)` }} />
+      <AbsoluteFill style={{ background: `linear-gradient(rgba(0,0,0,${dark + 0.25}) 0%, rgba(0,0,0,${dark}) 35%, rgba(0,0,0,${dark}) 70%, rgba(0,0,0,${dark + 0.3}) 100%)` }} />
+    </AbsoluteFill>
+  );
+};
+/* foto sebagai set di dunia 2,5D (karakter berdiri di depannya) */
+const PhotoSet: React.FC<{ src: string; dark?: number }> = ({ src, dark = 0.1 }) => (
+  <AbsoluteFill>
+    <Img src={staticFile(src)} style={{ width: 1920, height: 1080, objectFit: "cover" }} />
+    <AbsoluteFill style={{ background: `rgba(10,15,30,${dark})` }} />
+  </AbsoluteFill>
+);
+const Photo: React.FC<{ at: number; it: Extract<Item, { k: "photo" }> }> = ({ at, it }) => {
+  const f = useCurrentFrame();
+  const w = it.w ?? 760, h = it.h ?? Math.round(w * 0.72);
+  const sc = pop(f, at, 9);
+  const kb = 1 + ((f - at) / 300) * (it.kb ?? 0.12);
+  const fr = it.frame ?? "polaroid";
+  const pad = fr === "polaroid" ? 22 : 0;
+  return (
+    <div style={{ position: "absolute", left: (it.x ?? 540) - w / 2 - pad, top: (it.y ?? 900) - h / 2 - pad, width: w + pad * 2, padding: pad, paddingBottom: fr === "polaroid" ? (it.label ? 84 : 40) : 0, background: fr === "polaroid" ? "#FBFAF5" : "transparent", borderRadius: fr === "circle" ? "50%" : 10, boxShadow: "0 22px 40px rgba(0,0,0,0.45)", rotate: `${it.rot ?? -3}deg`, scale: String(sc), boxSizing: "content-box" }}>
+      <div style={{ width: w, height: h, overflow: "hidden", borderRadius: fr === "circle" ? "50%" : 4, border: fr === "plain" ? `6px solid ${INK}` : undefined }}>
+        <Img src={staticFile(it.src)} style={{ width: "100%", height: "100%", objectFit: "cover", scale: String(kb) }} />
+      </div>
+      {fr === "polaroid" && it.label ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 18, textAlign: "center", fontFamily: DISPLAY, fontSize: 46, color: INK }}>{it.label}</div> : null}
+      {fr === "polaroid" ? <div style={{ position: "absolute", left: "50%", top: -18, width: 150, height: 40, translate: "-50% 0", rotate: "4deg", background: "rgba(253,230,138,0.85)" }} /> : null}
+      {it.credit ? <div style={{ position: "absolute", left: 0, top: "100%", marginTop: 10, color: "#F8FAFC", fontFamily: "sans-serif", fontSize: 19, textShadow: "0 2px 4px #000", width: w + pad * 2, rotate: `${-(it.rot ?? -3)}deg` }}>📷 {it.credit}</div> : null}
+    </div>
+  );
+};
+
 /* ---------------- engine ---------------- */
 export const makeShort = (raw: unknown, spec: Spec) => {
   const { K, L, D, talk } = makeData(raw);
@@ -369,6 +411,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
         if (it.c === "roach") return <Roach {...(P as object as React.ComponentProps<typeof Roach>)} />;
         return <Baby {...(P as object as React.ComponentProps<typeof Baby>)} />;
       }
+      case "photo": return <Photo at={at} it={it} />;
       case "emo": return <div style={{ position: "absolute", left: 0, top: it.bob ? Math.sin(f / 6) * 8 : 0 }}><Emo e={it.e} x={it.x} y={it.y} size={it.size ?? 120} at={at} rot={it.rot ?? 0} /></div>;
       case "bubble": return <Meong at={at} x={it.x} y={it.y} text={it.text} size={it.size ?? 48} rot={it.rot ?? -4} />;
       case "stamp": return <Stamp text={it.text} at={at} x={540} y={it.y ?? 1775} rot={it.rot ?? -6} size={it.size ?? 80} color={it.color} />;
@@ -393,7 +436,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
     const bg = b.bg;
     const actor = (it: Item) => it.scene ?? ["toon", "person", "char", "prop"].includes(it.k);
     if ("set" in bg) {
-      const SetC = { kitchen: <Kitchen dark={bg.dark} />, living: <LivingRoom />, petshop: <PetShop />, lab: <Lab board="" />, prehistoric: <Prehistoric dino={1} />, kampung: <Kampung />, malam: <Kampung night />, delivery: <DeliveryRoom />, kamar: <Bedroom dark={bg.dark ?? 0.6} /> }[bg.set];
+      const SetC = { kitchen: <Kitchen dark={bg.dark} />, living: <LivingRoom />, petshop: <PetShop />, lab: <Lab board="" />, prehistoric: <Prehistoric dino={1} />, kampung: <Kampung />, malam: <Kampung night />, delivery: <DeliveryRoom />, kamar: <Bedroom dark={bg.dark ?? 0.6} />, foto: <PhotoSet src={bg.src ?? ""} dark={bg.dark} /> }[bg.set];
       const cx = interpolate(f, [b.f, to], [bg.cx ?? 960, bg.cx2 ?? bg.cx ?? 960], { ...clamp, easing: Easing.inOut(Easing.quad) });
       const z = interpolate(f, [b.f, to], [bg.z ?? 1.1, bg.z2 ?? (bg.z ?? 1.1) * 1.06], clamp);
       return (
@@ -407,8 +450,9 @@ export const makeShort = (raw: unknown, spec: Spec) => {
     }
     return (
       <>
-        {"burst" in bg ? <AbsoluteFill><Burst a={bg.burst[0]} b={bg.burst[1]} /></AbsoluteFill> : "grad" in bg ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 45%, ${bg.grad[0]}, ${bg.grad[1]})` }} /> : <AbsoluteFill style={{ background: bg.solid }} />}
+        {"photo" in bg ? <PhotoBg src={bg.photo} blur={bg.blur} dark={bg.dark} kb={bg.kb} bf={b.f} to={to} pos={bg.pos} /> : "burst" in bg ? <AbsoluteFill><Burst a={bg.burst[0]} b={bg.burst[1]} /></AbsoluteFill> : "grad" in bg ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 45%, ${bg.grad[0]}, ${bg.grad[1]})` }} /> : <AbsoluteFill style={{ background: bg.solid }} />}
         {b.items.map((it, i) => <Itm key={i} it={it} bf={b.f} />)}
+        {"photo" in bg && bg.credit ? <Credit text={bg.credit} /> : null}
       </>
     );
   };
@@ -426,6 +470,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
         })}
         {src ? <Source at={src[0] + 4} text={src[2]} /> : null}
         <ReadGrad />
+        <AbsoluteFill style={{ pointerEvents: "none", background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.32) 100%)" }} />
         <VNarrator d={D} x={955} y={430} size={210} expr={expr} />
         <Tag text={tag} />
         {spec.names ? <Speaker k={K} names={spec.names} top={1440} /> : null}
