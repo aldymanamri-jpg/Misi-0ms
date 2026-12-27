@@ -24,7 +24,8 @@ const spec: Spec = {
     {
       from: "l02", type: "zoom", bg: { grad: ["#065F46", "#022C22"] },
       items: [
-        { k: "num", from: 0, to: 2, dur: 25, prefix: "Rp", suffix: " TRILIUN+", label: "uang muter (perkiraan Kemenpar)", at: "l02:tembus", y: 600 },
+        { k: "num", from: 0, to: 2, dur: 25, prefix: "Rp", suffix: " TRILIUN+", label: "uang muter (perkiraan Kemenpar)", at: "l02", y: 600 },
+        { k: "card", head: "MENTERI PARIWISATA", text: "perkiraan perputaran uang 🇮🇩", at: "l02:Pariwisata,", y: 1000, e: "🏛️" },
         { k: "rain", e: "💸", n: 18, at: "l02:tembus" },
       ],
     },
@@ -39,7 +40,7 @@ const spec: Spec = {
       from: "l04", type: "flash", bg: { set: "kamar", dark: 0.25, cx: 900, z: 1.15, light: "malam" },
       items: [
         { k: "chart", dir: "up", label: "pesanan hotel", x: 540, y: 1000, at: "l04:naik" },
-        { k: "num", from: 0, to: 524, dur: 30, prefix: "+", suffix: "%", label: "hotel Jakarta 25–29 Des", at: "l04:naik", y: 560 },
+        { k: "num", from: 0, to: 524, dur: 30, prefix: "+", suffix: "%", label: "hotel Jakarta 25–29 Des", at: "l04", y: 560 },
       ],
     },
     {
