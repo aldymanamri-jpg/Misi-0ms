@@ -7,3 +7,5 @@
 | 2026-12-26 | Kilat Nggak Pernah Nyamber Tempat yang Sama 2x? | A43ZI5640Mc | MF | plot-twist | KESASAR ke channel Aldy Mana (mzm7OnG__Tc), dibiarin di sana atas permintaan pemilik. Di-upload ulang ke Sok Tahu via Zapier 26 Des. Drive 1ITHod57BPG_hVQW9D4QfRUyLLGUvajA_ |
 | 2026-12-26 | MISI 0 MS #1: Pause Pas 0,00! | DN-1y2nsS-0 | INT | phonk | Suara ElevenLabs (Gemini habis). Drive 1HYaxPx2WNx4Q-PM5WIDmu7ZVxY8KC46W |
 | 2026-12-26 | Ketindihan Jam 3 Pagi | X5975Rrx4TU | HOR | dark-seram | Suara ElevenLabs (Gemini habis). Tayang 27 Des. Drive 1zyS4OIHrHSVQQs9kaWkdDMpuSpvtXteV |
+| 2026-12-27 | 3 Hewan Paling Panjang Umur | 3KUXBKhN50Y | T3 | tips | Dibikin auto pilot. Kode/naskah nggak ke-push (403), cuma ada di patch short-umur-semut.patch |
+| 2026-12-27 | Gimana Kalau Semua Semut di Dunia Ditimbang? | tD18Woxyt8k | GK | upbeat-jelasin | Dibikin auto pilot. Kode/naskah nggak ke-push (403), cuma ada di patch short-umur-semut.patch |
