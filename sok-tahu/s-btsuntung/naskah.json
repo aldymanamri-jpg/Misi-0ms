@@ -1,0 +1,9 @@
+[
+ {"id":"l01","who":"nar","voice":"Vik","text":"Seberapa untung Indonesia pas BTS konser di GBK?","sfx":[["untung","kaching",0,0.7]]},
+ {"id":"l02","who":"nar","voice":"Vik","text":"Menurut perkiraan Menteri Pariwisata, duit nyang muter bisa tembus dua triliun rupiah lebih!","sfx":[["tembus","whoosh",0,0.6],["lebih!","vineboom",0,0.8]]},
+ {"id":"l03","who":"nar","voice":"Vik","text":"Penontonnye sekitar seratus delapan puluh ribu orang. Tiga puluh ribu di antaranye turis asing.","sfx":[["orang.","tepuk",0,0.5],["asing.","pop",0,0.6]]},
+ {"id":"l04","who":"nar","voice":"Vik","text":"Pesenan hotel di Jakarta naik lima ratus dua puluh empat persen!","sfx":[["naik","slide_up",0,0.7],["persen!","kaget",0,0.6]]},
+ {"id":"l05","who":"jali","voice":"Tommy","text":"Gorengan aye juga laris, Bang! Tahu goreng abis dari sore!","sfx":[["laris,","kaching",0,0.7]]},
+ {"id":"l06","who":"nar","voice":"Vik","text":"Tapi inget, ini masih perkiraan. Ada ekonom nyang bilang angkanye bisa lebih kecil, sekitar sembilan ratus miliar.","sfx":[["perkiraan.","ding",0,0.5],["kecil,","slide_down",0,0.6]]},
+ {"id":"l07","who":"nar","voice":"Vik","text":"Lu nonton kagak? Abis berapa duit? Komen!","sfx":[["Komen!","pop",0,0.7]]}
+]

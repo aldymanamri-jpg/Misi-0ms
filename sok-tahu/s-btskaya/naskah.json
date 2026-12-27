@@ -1,0 +1,9 @@
+[
+ {"id":"l01","who":"nar","voice":"Vik","text":"Seberapa kaya sih BTS? Kite itung pake tahu goreng!","sfx":[["kaya","kaching",0,0.7],["goreng!","pop",0,0.6]]},
+ {"id":"l02","who":"nar","voice":"Vik","text":"Taun dua ribu dua puluh, bos agensinye ngasih saham ke tiap member. Masing-masing enam puluh delapan ribu lembar!","sfx":[["saham","whoosh",0,0.6],["lembar!","stamp",0,0.7]]},
+ {"id":"l03","who":"nar","voice":"Vik","text":"Waktu itu nilainye sekitar sembilan miliar won per orang. Kalau dirupiahin, seratus miliar lebih!","sfx":[["won","kaching",0,0.6],["lebih!","vineboom",0,0.8]]},
+ {"id":"l04","who":"nar","voice":"Vik","text":"Akhir dua ribu dua puluh lima, saham tiga member nilainye naik jadi sekitar dua puluh satu miliar won per orang.","sfx":[["naik","slide_up",0,0.7]]},
+ {"id":"l05","who":"nar","voice":"Vik","text":"Itu belom diitung duit konser, album, sama iklan, ye!","sfx":[["iklan,","kaching",0,0.6]]},
+ {"id":"l06","who":"jali","voice":"Tommy","text":"Kalau tahu goreng seribuan, berarti bisa beli... ah, kalkulator aye ngehang!","sfx":[["ngehang!","glitch",0,0.7]]},
+ {"id":"l07","who":"nar","voice":"Vik","text":"Dua ratus juta tahu goreng lebih! Lu mau dibeliin berapa? Komen!","sfx":[["lebih!","tada2",0,0.7],["Komen!","pop",0,0.7]]}
+]

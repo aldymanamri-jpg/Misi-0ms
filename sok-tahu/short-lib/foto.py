@@ -22,15 +22,15 @@ def clean(s): return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
 def main():
     short, key, q = sys.argv[1:4]
     idx = int(sys.argv[4]) if len(sys.argv) > 4 else 0
-    p = {"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrsearch": f"{q} filetype:bitmap", "gsrlimit": 20,
-         "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1600}
+    p = {"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrsearch": q, "gsrlimit": 20,
+         "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1600}
     d = json.loads(get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(p)))
     pages = sorted(d.get("query", {}).get("pages", {}).values(), key=lambda x: x.get("index", 99))
     good = []
     for pg in pages:
         ii = pg["imageinfo"][0]; m = ii.get("extmetadata", {})
         lic = clean(m.get("LicenseShortName", {}).get("value"))
-        if not OK.match(lic) or ii["width"] < 900: continue
+        if not OK.match(lic) or ii["width"] < 800 or ii.get("mime","image/jpeg") not in ("image/jpeg","image/png","image/tiff","image/webp"): continue
         good.append({"title": pg["title"], "lic": lic, "artist": clean(m.get("Artist", {}).get("value"))[:80], "url": ii.get("thumburl") or ii["url"], "page": ii.get("descriptionurl"), "w": ii["width"], "h": ii["height"]})
     if not good: print("TIDAK ADA foto berlisensi bebas untuk:", q); sys.exit(2)
     for i, g in enumerate(good[:8]): print(i, g["lic"], g["w"], "x", g["h"], "|", g["title"][:70], "|", g["artist"][:40])

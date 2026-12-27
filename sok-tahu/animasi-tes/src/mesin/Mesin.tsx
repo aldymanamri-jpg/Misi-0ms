@@ -6,7 +6,7 @@ import { AbsoluteFill, interpolate, staticFile, Easing, random, Img } from "remo
 import { Audio } from "@remotion/media";
 import { useCurrentFrame } from "../ep04/frame";
 import { Stamp, Grain, clamp, pop, appear, C, DISPLAY } from "../ep04/lib";
-import { Person, PersonStyle } from "../ep04/People";
+import { Person, PersonStyle, OPPA, JALI } from "../ep04/People";
 import { Shot, Burst } from "../ep04/kit";
 import { Emo } from "../ep04/Ojol";
 import { VCaptions, VNarrator, VChrome, GiveFront } from "../ep04/shorts/VKit";
@@ -62,7 +62,7 @@ export type Spec = {
   giveaway?: boolean;
 };
 
-const PEOPLE: Record<string, PersonStyle> = { DOKTER, PENELITI, EMAK, ENCANG, ABANG, ENGKONG, JUPRI };
+const PEOPLE: Record<string, PersonStyle> = { DOKTER, PENELITI, EMAK, ENCANG, ABANG, ENGKONG, JUPRI, OPPA, JALI };
 const INK = "#2B1D14";
 
 /* ---------------- universal talking toon (googly face on any emoji) ---------------- */

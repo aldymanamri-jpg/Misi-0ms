@@ -5,7 +5,7 @@ import { useCurrentFrame, useRealFrame } from "./frame";
 export type PersonStyle = {
   skin: string;
   skinShade: string;
-  hair: "short" | "hijab" | "peci" | "long" | "bald";
+  hair: "short" | "hijab" | "peci" | "long" | "bald" | "idol";
   hairColor: string;
   shirt: string;
   shirtShade: string;
@@ -23,6 +23,7 @@ export type PersonStyle = {
 
 export const LO: PersonStyle = { skin: "#E7B48A", skinShade: "#C98E63", hair: "short", hairColor: "#2A1A12", shirt: "#3D7DD8", shirtShade: "#2C5FAE", collar: "#fff", tie: "#E4572E" };
 export const DINDA: PersonStyle = { skin: "#F0C29C", skinShade: "#D39A70", hair: "hijab", hairColor: "#E86A92", shirt: "#F6E7D2", shirtShade: "#DCC6A8" };
+export const OPPA: PersonStyle = { skin: "#F3CFAE", skinShade: "#D9AE88", hair: "idol", hairColor: "#F472B6", shirt: "#1E1B4B", shirtShade: "#111033", collar: "#E5E7EB" };
 export const JALI: PersonStyle = { skin: "#B97A4E", skinShade: "#965B34", hair: "peci", hairColor: "#1B1B1B", shirt: "#F2F2F2", shirtShade: "#CFCFCF", mustache: true, apron: "#8A4B1C", belly: 0.5 };
 export const NYAK: PersonStyle = { skin: "#E2AE84", skinShade: "#C48C62", hair: "hijab", hairColor: "#3E9E7A", shirt: "#7B4FA0", shirtShade: "#5E3A7E" };
 export const PERAWAT: PersonStyle = { skin: "#EDBE95", skinShade: "#CF966C", hair: "hijab", hairColor: "#FFFFFF", shirt: "#DFF3F7", shirtShade: "#B9DDE6" };
@@ -146,6 +147,13 @@ export const Person: React.FC<{
           ) : null}
           {!kitiw && p.hair === "short" ? (
             <path d="M 82 180 Q 70 60 200 58 Q 336 60 318 182 Q 300 120 250 112 Q 210 140 150 118 Q 100 130 82 180 Z" fill={p.hairColor} />
+          ) : null}
+          {!kitiw && p.hair === "idol" ? (
+            <g>
+              <path d="M 76 196 Q 52 52 206 44 Q 352 50 326 196 Q 318 150 296 128 Q 280 168 238 150 Q 214 178 176 150 Q 140 176 112 136 Q 92 160 76 196 Z" fill={p.hairColor} />
+              <path d="M 120 92 Q 190 60 290 104" stroke="#FFFFFF" strokeWidth={10} fill="none" opacity={0.35} strokeLinecap="round" />
+              <path d="M 300 128 Q 330 170 318 214" stroke={p.hairColor} strokeWidth={22} fill="none" strokeLinecap="round" />
+            </g>
           ) : null}
           {!kitiw && p.hair === "long" ? (
             <path d="M 78 200 Q 60 60 200 56 Q 340 60 322 200 L 330 330 L 290 330 L 300 180 Q 240 110 200 110 Q 150 120 100 180 L 110 330 L 70 330 Z" fill={p.hairColor} />
