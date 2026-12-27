@@ -1,5 +1,6 @@
 /* Mesin Short: one data-driven engine for every Short format (Bayangin, Mitos/Fakta, Gimana Kalau, Top 3, Interaktif).
    A Short = data.json (from short-lib/buat.sh) + a Spec of beats. Each beat = background + items, timed by word anchors. */
+import { WallClock, Cups, Rambu } from "../s25/Melek";
 import React from "react";
 import { AbsoluteFill, interpolate, staticFile, Easing, random, Img } from "remotion";
 import { Audio } from "@remotion/media";
@@ -25,7 +26,7 @@ export type Item = Base &
     | { k: "toon"; e: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "half" | "happy" | "angry" | "side" | "dead"; brow?: "angry" | "worry" | "up"; flip?: boolean; face?: "full" | "mouth" | "none"; fy?: number; fs?: number; shades?: boolean; sweat?: boolean; enter?: "pop" | "drop" | "slide"; rot?: number; wobble?: boolean; moveTo?: [number, number]; moveAt?: [Anchor, Anchor] }
     | { k: "person"; p: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "happy" | "sleepy" | "side" | "closed"; mouth?: "smile" | "grin" | "o" | "flat" | "sad" | "open"; armL?: number; armR?: number; flip?: boolean; sitting?: boolean; kitiw?: boolean }
     | { k: "char"; c: "cat" | "fish" | "roach" | "baby" | "mosquito"; who?: string; props: Record<string, unknown> }
-    | { k: "prop"; p: "sleeper" | "co2" | "flower" | "hole"; props: Record<string, unknown> }
+    | { k: "prop"; p: "sleeper" | "co2" | "flower" | "hole" | "clock" | "cups" | "rambu"; props: Record<string, unknown> }
     | { k: "photo"; src: string; x?: number; y?: number; w?: number; h?: number; rot?: number; frame?: "polaroid" | "plain" | "circle"; label?: string; credit?: string; kb?: number }
     | { k: "emo"; e: string; x: number; y: number; size?: number; rot?: number; bob?: boolean }
     | { k: "bubble"; text: string; x: number; y: number; size?: number; rot?: number }
@@ -399,7 +400,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
       }
       case "prop": {
         const P = { ...(it.props as Record<string, unknown>), ...animP } as never;
-        const node = it.p === "sleeper" ? <Sleeper {...(P as object as React.ComponentProps<typeof Sleeper>)} /> : it.p === "co2" ? <Co2 {...(P as object as React.ComponentProps<typeof Co2>)} /> : it.p === "flower" ? <Flower {...(P as object as React.ComponentProps<typeof Flower>)} /> : <Hole {...(P as object as React.ComponentProps<typeof Hole>)} />;
+        const node = it.p === "clock" ? <WallClock {...(P as object as React.ComponentProps<typeof WallClock>)} /> : it.p === "cups" ? <Cups {...(P as object as React.ComponentProps<typeof Cups>)} /> : it.p === "rambu" ? <Rambu {...(P as object as React.ComponentProps<typeof Rambu>)} /> : it.p === "sleeper" ? <Sleeper {...(P as object as React.ComponentProps<typeof Sleeper>)} /> : it.p === "co2" ? <Co2 {...(P as object as React.ComponentProps<typeof Co2>)} /> : it.p === "flower" ? <Flower {...(P as object as React.ComponentProps<typeof Flower>)} /> : <Hole {...(P as object as React.ComponentProps<typeof Hole>)} />;
         return mv(node);
       }
       case "char": {

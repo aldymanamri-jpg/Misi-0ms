@@ -1,0 +1,9 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Gimana kalau lu kagak tidur sebelas hari? Ini pernah dicobain beneran!","sfx":[["sebelas","vineboom",0,0.8],["beneran!","kaget",0,0.6]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","text":"Taun seribu sembilan ratus enam puluh empat, ada anak SMA di Amerika melek dua ratus enam puluh empat jam, buat lomba sains.","sfx":[["Taun","whoosh",0,0.6],["jam,","kaching",0,0.6]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Hari kedua, matanye susah fokus. Hari ketiga, gampang marah.","sfx":[["kedua,","swish",0,0.5],["ketiga,","swish",0,0.5],["marah.","bruh",0,0.6]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Terus mulai halusinasi. Rambu jalan dikira orang!","sfx":[["halusinasi.","glitch",0,0.6],["orang!","boing2",0,0.6]]},
+ {"id":"l05","who":"bang","voice":"Puck","text":"Permisi, Bang! Lah... ini mah tiang!","sfx":[["tiang!","tulang",0,0.7]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","text":"Tapi jangan ditiru! Melek dua puluh empat jam aja, otak lu kerjanye udah kayak orang mabok.","sfx":[["ditiru!","buzzer",0,0.6],["mabok.","siul-jatuh",0,0.6]]},
+ {"id":"l07","who":"nar","voice":"Fenrir","text":"Lu paling lama melek berapa jam? Tulis di komen!","sfx":[["komen!","pop",0,0.7]]}
+]

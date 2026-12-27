@@ -5,6 +5,7 @@ import { Misi0ms1 } from "./shorts/misi0ms1";
 import { Ketindihan } from "./shorts/ketindihan";
 import { Nyamuk } from "./shorts/nyamuk";
 import { Lubang } from "./shorts/lubang";
+import { Melek } from "./shorts/melek";
 export const MESIN: { id: string; s: { Comp: React.FC; frames: number } }[] = [
   { id: "M-Jangkrik", s: Jangkrik },
   { id: "M-Kambing", s: Kambing },
@@ -13,4 +14,5 @@ export const MESIN: { id: string; s: { Comp: React.FC; frames: number } }[] = [
   { id: "M-Ketindihan", s: Ketindihan },
   { id: "M-Nyamuk", s: Nyamuk },
   { id: "M-Lubang", s: Lubang },
+  { id: "M-Melek", s: Melek },
 ];
