@@ -1,0 +1,11 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Bayangin lu lagi tidur, terus nyamuk di kuping lu bisa ngomong.","sfx":[["Bayangin","whoosh",-0.1,0.8],["nyamuk","buzzer",0,0.35],["ngomong.","boing2",0,0.7]]},
+ {"id":"l02","who":"mimi","voice":"Kore","text":"Permisi, Bang... aye numpang ngisep dikit ye. Dikit doang!","sfx":[["Permisi,","bubble_pop",0,0.7],["doang!","rizz",0,0.7]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Eits! Nyang ngisep darah itu cuma nyamuk betina.","sfx":[["Eits!","scratch2",0,0.8],["betina.","vineboom",0,0.9]]},
+ {"id":"l04","who":"mimi","voice":"Kore","text":"Iye dong! Aye butuh protein dari darah, buat bikin telor.","sfx":[["protein","ding",0,0.6],["telor.","tada",0,0.7]]},
+ {"id":"l05","who":"nar","voice":"Fenrir","text":"Nyamuk jantan? Kagak doyan darah. Makannye nektar bunga.","sfx":[["jantan?","slide_up",0,0.6],["nektar","sparkle",0,0.7]]},
+ {"id":"l06","who":"jojo","voice":"Puck","text":"Aye mah vegetarian, Bang. Santai aje.","sfx":[["vegetarian,","huhcat",0.05,0.8]]},
+ {"id":"l07","who":"nar","voice":"Fenrir","text":"Terus gimane die nemu lu dalem gelap? Dari napas lu. Nyamuk bisa nyium karbon dioksida nyang lu embusin.","sfx":[["gelap?","creak",0,0.5],["napas","swish",0,0.7],["karbon","zap",0,0.6]]},
+ {"id":"l08","who":"mimi","voice":"Kore","text":"Makanye jangan ngorok kenceng-kenceng, Bang. Aye jadi tau lu di mane!","sfx":[["ngorok","womp",0,0.6],["mane!","catlaugh",0,0.8]]},
+ {"id":"l09","who":"nar","voice":"Fenrir","text":"Lu tim tepok nyamuk, apa tim obat nyamuk? Tulis di komen!","sfx":[["tepok","tepuk",0,0.8],["komen!","pop",0,0.7]]}
+]

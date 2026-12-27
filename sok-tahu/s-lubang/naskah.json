@@ -1,0 +1,8 @@
+[
+ {"id":"l01","who":"nar","voice":"Fenrir","text":"Tebak-tebakan! Makin dikurangin, malah makin gede. Apa hayo? Lima detik!","gap":5.3,"tick":5,"sfx":[["Tebak-tebakan!","tada2",0,0.7],["gede.","boing",0,0.6],["detik!","drumroll",0.1,0.6]]},
+ {"id":"l02","who":"nar","voice":"Fenrir","text":"Waktu abis! Jawabannye...","sfx":[["abis!","buzzer",0,0.7],["Jawabannye...","riser",0,0.6]]},
+ {"id":"l03","who":"nar","voice":"Fenrir","text":"Lubang!","sfx":[["Lubang!","vineboom",0,1.0]]},
+ {"id":"l04","who":"nar","voice":"Fenrir","text":"Makin banyak tanah nyang lu ambil, lubangnye makin gede.","sfx":[["tanah","thud",0,0.6],["gede.","slide_up",0,0.6]]},
+ {"id":"l05","who":"engkong","voice":"Charon","text":"Pantesan dari tadi aye gali, kagak kelar-kelar!","sfx":[["gali,","thud",0,0.6],["kelar-kelar!","bruh",0,0.8]]},
+ {"id":"l06","who":"nar","voice":"Fenrir","text":"Lu bener apa salah? Jawab di komen, terus follow buat soal nyang lebih susah!","sfx":[["bener","benar",0,0.6],["salah?","salah",0,0.6],["follow","pop",0,0.7]]}
+]

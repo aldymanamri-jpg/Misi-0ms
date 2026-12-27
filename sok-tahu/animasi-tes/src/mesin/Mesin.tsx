@@ -15,15 +15,17 @@ import { Kitchen, LivingRoom, PetShop, Lab, Prehistoric, DeliveryRoom, DOKTER, P
 import { Kampung, ENGKONG, JUPRI } from "../s25/Kebun";
 import { Cat } from "../kucing/Cat";
 import { Fish, Roach, Baby } from "../s25/Critters";
+import { Mosquito, Bedroom, Sleeper, Co2, Flower, Hole } from "../s25/Nyamuk";
 
 /* ---------------- spec types ---------------- */
 export type Anchor = number | string; // 120 | "l03" | "l03.end" | "l03:kata" | "l03:kata#2" | any of those + "+6" / "-4"
-type Base = { at?: Anchor; out?: Anchor; scene?: boolean };
+type Base = { at?: Anchor; out?: Anchor; scene?: boolean; anim?: [string, Anchor, Anchor, number, number][]; move?: [Anchor, Anchor, number, number] };
 export type Item = Base &
   (
     | { k: "toon"; e: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "half" | "happy" | "angry" | "side" | "dead"; brow?: "angry" | "worry" | "up"; flip?: boolean; face?: "full" | "mouth" | "none"; fy?: number; fs?: number; shades?: boolean; sweat?: boolean; enter?: "pop" | "drop" | "slide"; rot?: number; wobble?: boolean; moveTo?: [number, number]; moveAt?: [Anchor, Anchor] }
     | { k: "person"; p: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "happy" | "sleepy" | "side" | "closed"; mouth?: "smile" | "grin" | "o" | "flat" | "sad" | "open"; armL?: number; armR?: number; flip?: boolean; sitting?: boolean; kitiw?: boolean }
-    | { k: "char"; c: "cat" | "fish" | "roach" | "baby"; who?: string; props: Record<string, unknown> }
+    | { k: "char"; c: "cat" | "fish" | "roach" | "baby" | "mosquito"; who?: string; props: Record<string, unknown> }
+    | { k: "prop"; p: "sleeper" | "co2" | "flower" | "hole"; props: Record<string, unknown> }
     | { k: "emo"; e: string; x: number; y: number; size?: number; rot?: number; bob?: boolean }
     | { k: "bubble"; text: string; x: number; y: number; size?: number; rot?: number }
     | { k: "stamp"; text: string; y?: number; size?: number; color?: string; rot?: number }
@@ -42,7 +44,7 @@ export type Item = Base &
     | { k: "impact"; x?: number; y?: number; r?: number }
   );
 export type Bg =
-  | { set: "kitchen" | "living" | "petshop" | "lab" | "prehistoric" | "kampung" | "malam" | "delivery"; cx?: number; cx2?: number; z?: number; z2?: number; ay?: number; sy?: number; light?: LightMode; dark?: number; punch?: Anchor[]; shake?: Anchor[] }
+  | { set: "kitchen" | "living" | "petshop" | "lab" | "prehistoric" | "kampung" | "malam" | "delivery" | "kamar"; cx?: number; cx2?: number; z?: number; z2?: number; ay?: number; sy?: number; light?: LightMode; dark?: number; punch?: Anchor[]; shake?: Anchor[] }
   | { burst: [string, string] }
   | { grad: [string, string] }
   | { solid: string };
@@ -339,15 +341,29 @@ export const makeShort = (raw: unknown, spec: Spec) => {
     if (f < at && !["toon", "person", "char"].includes(it.k)) return null;
     if (f < at && it.k === "toon") return null;
     if (it.out !== undefined && f >= T(it.out)) return null;
+    const animP: Record<string, number> = {};
+    for (const [key, a0, a1, v0, v1] of it.anim ?? []) animP[key] = interpolate(f, [T(a0), Math.max(T(a0) + 1, T(a1))], [v0, v1], { ...clamp, easing: Easing.inOut(Easing.quad) });
+    const mv = (node: React.ReactNode) => {
+      if (!it.move) return node;
+      const [m0, m1, dx, dy] = it.move;
+      const k = interpolate(f, [T(m0), Math.max(T(m0) + 1, T(m1))], [0, 1], { ...clamp, easing: Easing.inOut(Easing.quad) });
+      return <div style={{ position: "absolute", inset: 0, translate: `${dx * k}px ${dy * k}px` }}>{node}</div>;
+    };
     switch (it.k) {
       case "toon": return <Toon it={it} at={at} talk={talk} T={T} />;
       case "person": {
         const tk = it.who ? talk(f, it.who).mouth > 0 : false;
         return <Person p={PEOPLE[it.p] ?? ABANG} x={it.x} y={it.y} h={it.h ?? 480} eyes={it.eyes ?? "open"} mouth={tk ? "open" : it.mouth ?? "smile"} talking={tk} armL={it.armL ?? 10} armR={it.armR ?? 10} flip={it.flip} sitting={it.sitting} kitiw={it.kitiw} />;
       }
+      case "prop": {
+        const P = { ...(it.props as Record<string, unknown>), ...animP } as never;
+        const node = it.p === "sleeper" ? <Sleeper {...(P as object as React.ComponentProps<typeof Sleeper>)} /> : it.p === "co2" ? <Co2 {...(P as object as React.ComponentProps<typeof Co2>)} /> : it.p === "flower" ? <Flower {...(P as object as React.ComponentProps<typeof Flower>)} /> : <Hole {...(P as object as React.ComponentProps<typeof Hole>)} />;
+        return mv(node);
+      }
       case "char": {
         const t = it.who ? talk(f, it.who) : { mouth: 0, vis: "M" as Vis };
-        const P = { ...(it.props as Record<string, unknown>), ...t } as never;
+        const P = { ...(it.props as Record<string, unknown>), ...animP, ...t } as never;
+        if (it.c === "mosquito") return mv(<Mosquito {...(P as object as React.ComponentProps<typeof Mosquito>)} />);
         if (it.c === "cat") return <Cat {...(P as object as React.ComponentProps<typeof Cat>)} />;
         if (it.c === "fish") return <Fish {...(P as object as React.ComponentProps<typeof Fish>)} />;
         if (it.c === "roach") return <Roach {...(P as object as React.ComponentProps<typeof Roach>)} />;
@@ -375,9 +391,9 @@ export const makeShort = (raw: unknown, spec: Spec) => {
   const BeatView: React.FC<{ b: (typeof beats)[number]; to: number }> = ({ b, to }) => {
     const f = useCurrentFrame();
     const bg = b.bg;
-    const actor = (it: Item) => it.scene ?? ["toon", "person", "char"].includes(it.k);
+    const actor = (it: Item) => it.scene ?? ["toon", "person", "char", "prop"].includes(it.k);
     if ("set" in bg) {
-      const SetC = { kitchen: <Kitchen dark={bg.dark} />, living: <LivingRoom />, petshop: <PetShop />, lab: <Lab board="" />, prehistoric: <Prehistoric dino={1} />, kampung: <Kampung />, malam: <Kampung night />, delivery: <DeliveryRoom /> }[bg.set];
+      const SetC = { kitchen: <Kitchen dark={bg.dark} />, living: <LivingRoom />, petshop: <PetShop />, lab: <Lab board="" />, prehistoric: <Prehistoric dino={1} />, kampung: <Kampung />, malam: <Kampung night />, delivery: <DeliveryRoom />, kamar: <Bedroom dark={bg.dark ?? 0.6} /> }[bg.set];
       const cx = interpolate(f, [b.f, to], [bg.cx ?? 960, bg.cx2 ?? bg.cx ?? 960], { ...clamp, easing: Easing.inOut(Easing.quad) });
       const z = interpolate(f, [b.f, to], [bg.z ?? 1.1, bg.z2 ?? (bg.z ?? 1.1) * 1.06], clamp);
       return (

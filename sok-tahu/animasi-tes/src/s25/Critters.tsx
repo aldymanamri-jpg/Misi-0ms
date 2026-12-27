@@ -11,7 +11,7 @@ export const lighten = (hex: string, k: number) => {
 const MS: Record<Vis, [number, number]> = { A: [20, 7], E: [24, 4.5], I: [26, 3], O: [14, 6.5], U: [9, 4.5], M: [0, 0] };
 
 /** shared 2.5D volume defs: radial body gradient + blur filter */
-const VolDefs: React.FC<{ id: string; base: string; shade: string }> = ({ id, base, shade }) => (
+export const VolDefs: React.FC<{ id: string; base: string; shade: string }> = ({ id, base, shade }) => (
   <defs>
     <radialGradient id={`${id}g`} cx="34%" cy="26%" r="85%">
       <stop offset="0" stopColor={lighten(base, 0.4)} />
@@ -25,7 +25,7 @@ const VolDefs: React.FC<{ id: string; base: string; shade: string }> = ({ id, ba
 );
 
 /** viseme mouth at (cx, cy) */
-const VMouth: React.FC<{ cx: number; cy: number; mouth: number; vis: Vis; k?: number; closed?: "smile" | "flat" | "frown" | "smirk" }> = ({ cx, cy, mouth, vis, k = 1, closed = "smile" }) => {
+export const VMouth: React.FC<{ cx: number; cy: number; mouth: number; vis: Vis; k?: number; closed?: "smile" | "flat" | "frown" | "smirk" }> = ({ cx, cy, mouth, vis, k = 1, closed = "smile" }) => {
   const lvl = Math.max(0, Math.min(3, mouth));
   const [mrx0, mry0] = MS[vis];
   const mrx = mrx0 * k;
@@ -48,7 +48,7 @@ const VMouth: React.FC<{ cx: number; cy: number; mouth: number; vis: Vis; k?: nu
 };
 
 export type BEyes = "open" | "half" | "wide" | "happy" | "closed" | "side" | "cry" | "star" | "heart";
-const Eyes: React.FC<{ xs: [number, number]; y: number; r: number; eyes: BEyes; f: number; lookX?: number; lookY?: number; iris?: string; white?: string }> = ({ xs, y, r, eyes, f, lookX = 0, lookY = 0, iris = INK, white = "#fff" }) => {
+export const Eyes: React.FC<{ xs: [number, number]; y: number; r: number; eyes: BEyes; f: number; lookX?: number; lookY?: number; iris?: string; white?: string }> = ({ xs, y, r, eyes, f, lookX = 0, lookY = 0, iris = INK, white = "#fff" }) => {
   const blink = (f % 103) < 4 && ["open", "wide", "side", "half"].includes(eyes);
   const ry = blink ? 2 : eyes === "wide" ? r * 1.3 : eyes === "half" ? r * 0.55 : r * 1.1;
   const px = Math.max(-r * 0.4, Math.min(r * 0.4, lookX)) + (eyes === "side" ? r * 0.4 : 0);
