@@ -19,7 +19,7 @@ Channel: **Sok Tahu** (@soktahubanget, UCMMwSKOQojwMWgaGBhk9R2A). Narator: masko
    - Buat folder `sok-tahu/s-<nama>/` berisi `naskah.json` (8–10 baris, total 35–50 detik; who/voice/text; opsi gap, tick, sfx, notes) dan `meta.json` (`{"name":"mesin/<nama>","twist":"lXX","end":"lYY","bgm":"<mood>","bgm_gain":0.9}`). Daftar mood ada di `sok-tahu/backsound/README.md`.
    - Suara: `sok-tahu/short-lib/buat.sh sok-tahu/s-<nama>` (TTS Gemini, timing kata, mix). Suara narator "Fenrir"; karakter lain "Puck", "Leda", "Kore".
    - **Kalau Gemini kehabisan kuota** (semua model 429/FAILED): bikin baris yang gagal pakai ElevenLabs (tool `creative_generate_speech`, voice dari `creative_list_voices`), simpan jadi `audio/lXX.mp3`, lalu jalankan lagi `python3 short-lib/align.py <dir> && python3 short-lib/mesin.py <dir>`. Kalau kredit ElevenLabs juga habis: berhenti, catat di log, lanjut putaran berikutnya.
-   - Spec: `animasi-tes/src/mesin/shorts/<nama>.tsx` (pakai blok: title, card, count, verdict, num, rank, timer, notes, crowd, rain, toon, person, emo, bubble, stamp; latar grad/burst/set). Daftarkan di `animasi-tes/src/mesin/index.ts`.
+   - Spec: `animasi-tes/src/mesin/shorts/<nama>.tsx` (pakai blok: title, card, count, verdict, num, rank, timer, notes, crowd, rain, char, person, bubble, stamp, dan emo cuma buat aksen; latar utama set. Lihat bagian **Visual** di bawah). Daftarkan di `animasi-tes/src/mesin/index.ts`.
    - `npx tsc --noEmit -p .` (abaikan error lama ep01–ep04), lalu stills: `node vstills.mjs <scratch> "M-<Nama>:<10–14 frame>"` → contact sheet ffmpeg → **lihat gambarnya**, benerin teks ketutup/kepotong/kosong.
    - Render: `npx remotion render src/index.ts M-<Nama> out/mesin/raw.mp4 --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --concurrency=4 --crf=20 --log=error`, lalu loudnorm (`-af loudnorm=I=-14:TP=-1.5:LRA=11 -c:v copy -c:a aac -b:a 192k`). Cek durasi, blackdetect=0, loudness sekitar -14.
    - ⚠️ Kredensial YOUTUBE_* di environment sekarang nyambung ke channel pribadi **Aldy Mana**, BUKAN Sok Tahu. `upload.py` otomatis nolak (`SALAH CHANNEL`). Jadi pakai **jalur Zapier** di bawah. `upload.py` baru boleh dipakai kalau token udah diganti ke channel Sok Tahu.
@@ -28,6 +28,15 @@ Channel: **Sok Tahu** (@soktahubanget, UCMMwSKOQojwMWgaGBhk9R2A). Narator: masko
    - Metadata: judul pendek + emoji + `#shorts`; deskripsi = ringkasan, `🎁 1.000 LIKE = Rp100.000 buat 1 orang beruntung yang komen!`, `📚 Sumber: ...`, disclaimer (logat Betawi cuma gaya ngomong, suara narasi AI, cerita khayalan kalau ada), hashtag; 8–10 tag; category_id 24; privacy public; made_for_kids false; default_language & default_audio_language "id".
 4. Tulis ke `sok-tahu/autopilot-log.md`: tanggal, judul, video ID, format, backsound, catatan. Commit (kode/naskah/spec/log aja) dan push ke `claude/gifted-ritchie-wdv0n3`.
 5. Seminggu sekali (putaran pertama tiap Senin): tarik analytics (Zapier raw GET `youtubeanalytics.googleapis.com/v2/reports`, dimensions=video, 7 hari terakhir) dan tulis ringkasan + format paling bagus di log. Ide minggu depan diberatin ke format yang menang.
+
+## Visual: animasi sendiri, bukan emoji (wajib, dari pemilik channel)
+- **Dilarang bikin Short yang isinya cuma emoji di atas latar gradasi.** Pemilik nggak mau, dan YouTube bisa nganggep itu konten massal/template (bahaya buat review AdSense).
+- Tiap Short wajib punya **minimal 1 karakter utama yang digambar sendiri** (SVG, gaya 2,5D seperti `src/s25/`): badan, mata yang kedip/lirik, ekspresi, mulut gerak pas ngomong, pose/gerak. Plus **set latar** (`bg: { set: ... }` atau set baru), bukan cuma grad polos di sebagian besar beat.
+- Pakai yang udah ada dulu: maskot tahu, `k: "char"` (cat, fish, roach, baby), `k: "person"`, set dari `s25/Sets25.tsx`. Karakter yang belum ada (mis. kura-kura, hiu, semut, petir, sosok horor) → **gambar komponen SVG baru** di `src/s25/` (contoh: `Kecoak.tsx`, `Ikan.tsx`), daftarkan sebagai pilihan baru di `k: "char"` di `Mesin.tsx`, dan commit supaya bisa dipakai ulang putaran berikutnya.
+- Properti penting di cerita (kasur, gedung, timbangan, stopwatch, dll.) juga digambar, bukan emoji.
+- Emoji **cuma boleh buat aksen kecil**: ikon di kartu/judul, reaksi kecil. Maksimal sekitar 20% elemen layar, dan nggak boleh jadi tokoh utama. `k: "toon"` (wajah di atas emoji) juga dihitung emoji, jangan dipakai sebagai tokoh utama.
+- Pas cek stills: kalau ada beat yang isinya cuma teks + emoji, benerin dulu sebelum render.
+- Lebih baik 2 Short yang bagus per putaran daripada buru-buru. Kalau waktu nggak cukup buat 2, bikin 1 aja yang beres dan catat di log.
 
 ## Tempo & efek suara (wajib)
 - `buat.sh` otomatis ngerapihin suara (`rapih.py`): buang diam awal/akhir, jeda tengah kalimat dipendekin, tempo 1,08. Jeda antar baris default 0,1 detik; pakai `gap` lebih besar cuma buat momen sengaja (hitung mundur, punchline).
