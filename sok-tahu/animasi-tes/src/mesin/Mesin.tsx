@@ -438,7 +438,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
   const BeatView: React.FC<{ b: (typeof beats)[number]; to: number }> = ({ b, to }) => {
     const f = useCurrentFrame();
     const bg = b.bg;
-    const actor = (it: Item) => it.scene ?? ["toon", "person", "char", "prop"].includes(it.k);
+    const actor = (it: Item) => it.scene ?? ["toon", "person", "char", "prop", "fotokepala"].includes(it.k);
     if ("set" in bg) {
       const SetC = { kitchen: <Kitchen dark={bg.dark} />, living: <LivingRoom />, petshop: <PetShop />, lab: <Lab board="" />, prehistoric: <Prehistoric dino={1} />, kampung: <Kampung />, malam: <Kampung night />, delivery: <DeliveryRoom />, kamar: <Bedroom dark={bg.dark ?? 0.6} />, foto: <PhotoSet src={bg.src ?? ""} dark={bg.dark} /> }[bg.set];
       const cx = interpolate(f, [b.f, to], [bg.cx ?? 960, bg.cx2 ?? bg.cx ?? 960], { ...clamp, easing: Easing.inOut(Easing.quad) });

@@ -6,6 +6,9 @@ import { Ketindihan } from "./shorts/ketindihan";
 import { Nyamuk } from "./shorts/nyamuk";
 import { Lubang } from "./shorts/lubang";
 import { Melek } from "./shorts/melek";
+import { BtsKaya } from "./shorts/btskaya";
+import { BtsMampir } from "./shorts/btsmampir";
+import { BtsUntung } from "./shorts/btsuntung";
 export const MESIN: { id: string; s: { Comp: React.FC; frames: number } }[] = [
   { id: "M-Jangkrik", s: Jangkrik },
   { id: "M-Kambing", s: Kambing },
@@ -15,4 +18,7 @@ export const MESIN: { id: string; s: { Comp: React.FC; frames: number } }[] = [
   { id: "M-Nyamuk", s: Nyamuk },
   { id: "M-Lubang", s: Lubang },
   { id: "M-Melek", s: Melek },
+  { id: "M-BtsKaya", s: BtsKaya },
+  { id: "M-BtsMampir", s: BtsMampir },
+  { id: "M-BtsUntung", s: BtsUntung },
 ];
