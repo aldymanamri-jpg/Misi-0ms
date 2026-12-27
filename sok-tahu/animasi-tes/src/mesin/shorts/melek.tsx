@@ -31,7 +31,7 @@ const spec: Spec = {
     {
       from: "l02", type: "zoom", bg: { set: "kamar", dark: 0.55, cx: 880, z: 1.2, light: "malam" },
       items: [
-        jam({ x: 650, y: 470, speed: 30, day: 1 }, [["day", "l02", "l02.end", 1, 11]]),
+        jam({ x: 735, y: 470, speed: 30, day: 1 }, [["day", "l02", "l02.end", 1, 11]]),
         kopi(1, [["n", "l02", "l02.end", 1, 9]]),
         bang({ eyes: "sleepy", mouth: "flat", armL: 10, armR: 10 }),
         { k: "num", from: 0, to: 264, dur: 40, suffix: " JAM", label: "melek nonstop · 1964 🇺🇸", at: "l02:dua", y: 560 },
