@@ -1,5 +1,6 @@
 /* Mesin Short: one data-driven engine for every Short format (Bayangin, Mitos/Fakta, Gimana Kalau, Top 3, Interaktif).
    A Short = data.json (from short-lib/buat.sh) + a Spec of beats. Each beat = background + items, timed by word anchors. */
+import { FotoKepala } from "../s25/FotoKepala";
 import { WallClock, Cups, Rambu } from "../s25/Melek";
 import React from "react";
 import { AbsoluteFill, interpolate, staticFile, Easing, random, Img } from "remotion";
@@ -27,6 +28,7 @@ export type Item = Base &
     | { k: "person"; p: string; x: number; y: number; h?: number; who?: string; eyes?: "open" | "wide" | "happy" | "sleepy" | "side" | "closed"; mouth?: "smile" | "grin" | "o" | "flat" | "sad" | "open"; armL?: number; armR?: number; flip?: boolean; sitting?: boolean; kitiw?: boolean }
     | { k: "char"; c: "cat" | "fish" | "roach" | "baby" | "mosquito"; who?: string; props: Record<string, unknown> }
     | { k: "prop"; p: "sleeper" | "co2" | "flower" | "hole" | "clock" | "cups" | "rambu"; props: Record<string, unknown> }
+    | { k: "fotokepala"; src: string; x: number; y: number; h?: number; suit?: string; wave?: boolean; eat?: boolean; seed?: number; flip?: boolean; from?: Anchor }
     | { k: "photo"; src: string; x?: number; y?: number; w?: number; h?: number; rot?: number; frame?: "polaroid" | "plain" | "circle"; label?: string; credit?: string; kb?: number }
     | { k: "emo"; e: string; x: number; y: number; size?: number; rot?: number; bob?: boolean }
     | { k: "bubble"; text: string; x: number; y: number; size?: number; rot?: number }
@@ -381,7 +383,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
   const Itm: React.FC<{ it: Item; bf: number }> = ({ it, bf }) => {
     const f = useCurrentFrame();
     const at = it.at !== undefined ? T(it.at) : bf;
-    if (f < at && !["toon", "person", "char"].includes(it.k)) return null;
+    if (f < at && !["toon", "person", "char", "fotokepala"].includes(it.k)) return null;
     if (f < at && it.k === "toon") return null;
     if (it.out !== undefined && f >= T(it.out)) return null;
     const animP: Record<string, number> = {};
@@ -413,6 +415,7 @@ export const makeShort = (raw: unknown, spec: Spec) => {
         return <Baby {...(P as object as React.ComponentProps<typeof Baby>)} />;
       }
       case "photo": return <Photo at={at} it={it} />;
+      case "fotokepala": return mv(<FotoKepala {...it} />);
       case "emo": return <div style={{ position: "absolute", left: 0, top: it.bob ? Math.sin(f / 6) * 8 : 0 }}><Emo e={it.e} x={it.x} y={it.y} size={it.size ?? 120} at={at} rot={it.rot ?? 0} /></div>;
       case "bubble": return <Meong at={at} x={it.x} y={it.y} text={it.text} size={it.size ?? 48} rot={it.rot ?? -4} />;
       case "stamp": return <Stamp text={it.text} at={at} x={540} y={it.y ?? 1775} rot={it.rot ?? -6} size={it.size ?? 80} color={it.color} />;

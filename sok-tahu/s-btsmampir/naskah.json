@@ -1,9 +1,9 @@
 [
- {"id":"l01","who":"nar","voice":"Vik","text":"Bayangin idola K-pop favorit lu tiba-tiba mampir ke rumah!","sfx":[["mampir","pintu-horor",0,0.4],["rumah!","kaget",0,0.6]]},
- {"id":"l02","who":"oppa","voice":"Wiry","text":"Annyeong! Permisi, boleh numpang mampir?","sfx":[["Annyeong!","sparkle",0,0.6]]},
+ {"id":"l01","who":"nar","voice":"Vik","text":"Bayangin kalau BTS tiba-tiba mampir ke rumah lu!","sfx":[["mampir","pintu-horor",0,0.4],["rumah","kaget",0,0.6]]},
+ {"id":"l02","who":"nar","voice":"Vik","text":"Tujuh-tujuhnye nongol di depan pintu, senyum-senyum!","sfx":[["pintu,","sparkle",0,0.6]]},
  {"id":"l03","who":"emak","voice":"MamaMini","text":"Ya ampun! Bentar, Emak masakin semur jengkol dulu!","sfx":[["ampun!","kaget",0,0.6],["jengkol","boing2",0,0.6]]},
- {"id":"l04","who":"engkong","voice":"Arthur","text":"Ini anak RT mane? Rambutnye kok warna-warni?","sfx":[["warna-warni?","bruh",0,0.7]]},
+ {"id":"l04","who":"engkong","voice":"Arthur","text":"Ini anak RT mane? Rame amat, ampe tujuh!","sfx":[["tujuh!","bruh",0,0.7]]},
  {"id":"l05","who":"nar","voice":"Vik","text":"Kenape kite deg-degan banget ketemu idola? Soalnye otak udah nganggep die temen deket, padahal die kagak kenal kite. Namanye hubungan parasosial.","sfx":[["deg-degan","detak",0,0.6],["parasosial.","ding",0,0.6]]},
- {"id":"l06","who":"oppa","voice":"Wiry","text":"Jengkolnye... enak juga, Mak!","sfx":[["enak","tada2",0,0.6]]},
- {"id":"l07","who":"nar","voice":"Vik","text":"Kalau idola lu mampir, lu suguhin apa? Komen!","sfx":[["Komen!","pop",0,0.7]]}
+ {"id":"l06","who":"emak","voice":"MamaMini","text":"Kong! Jengkolnye abis tiga panci!","sfx":[["panci!","tada2",0,0.6]]},
+ {"id":"l07","who":"nar","voice":"Vik","text":"Kalau BTS mampir ke rumah lu, lu suguhin apa? Komen!","sfx":[["Komen!","pop",0,0.7]]}
 ]
