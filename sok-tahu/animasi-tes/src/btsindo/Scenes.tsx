@@ -65,11 +65,11 @@ export const S01: React.FC<SP> = ({ seg, g }) => {
       </Shot>
       <Shot from={tGrup} to={tYap} type="cut">
         <Grad a="#FDE68A" b="#F59E0B" />
-        <PhoneUI x={720} y={540} h={900} bg="#ECE5DD">
+        <PhoneUI x={720} y={470} h={760} bg="#ECE5DD">
           <div style={{ background: "#075E54", color: "#fff", fontFamily: FONT, fontWeight: 800, fontSize: 30, padding: "50px 20px 14px" }}>Keluarga Besar 💐</div>
           <div style={{ margin: 18, background: "#fff", borderRadius: 14, padding: "12px 16px", fontFamily: FONT, fontSize: 28, scale: String(pop(f, tGrup + 10, 12)) }}><b>Tante Rini</b><br />BTS itu siapa sih? Kok rame banget 🤔</div>
         </PhoneUI>
-        <Tahu g={g} x={1400} y={1000} size={480} expr="ngakak" at={tGrup} />
+        <Tahu g={g} x={1660} y={1000} size={440} expr="ngakak" at={tGrup} />
       </Shot>
       <Shot from={tYap} to={tHari} type="zoom">
         <FotoBg src="promo.jpg" dark={0.35} credit={KR_PROMO} />
@@ -78,9 +78,9 @@ export const S01: React.FC<SP> = ({ seg, g }) => {
       <Shot from={tHari} to={E} type="flash">
         <Grad a="#7C3AED" b="#1E1B4B" />
         {[["💰", "SEBERAPA KAYA?", tKaya], ["🇮🇩", "SEBERAPA UNTUNG?", tUntung], ["💜", "KENAPE SEGITUNYE?", tIdola]].map(([e, t, at], i) => (
-          <Kartu key={i} at={at as number} x={560} y={170 + i * 230} w={860} text={t as string} e={e as string} rot={i % 2 ? 1.5 : -1.5} size={60} />
+          <Kartu key={i} at={at as number} x={560} y={120 + i * 215} w={860} text={t as string} e={e as string} rot={i % 2 ? 1.5 : -1.5} size={60} />
         ))}
-        <Tahu g={g} x={1500} y={1060} size={560} expr={f > tGue ? "semangat" : "songong"} at={tHari} acts={[["jump", tGue + 20]]} />
+        <Tahu g={g} x={1660} y={1040} size={460} expr={f > tGue ? "semangat" : "songong"} at={tHari} acts={[["jump", tGue + 20]]} />
       </Shot>
     </SceneWrap>
   );
@@ -98,7 +98,7 @@ export const S02: React.FC<SP> = ({ seg, g }) => {
         <div style={{ fontFamily: FONT, fontWeight: 800, fontSize: 40, color: "#444" }}>buat 1 orang beruntung nyang komen 👇</div>
       </div>
       <Kartu at={tKom} x={660} y={560} w={1000} head="KOMEN" text="Member BTS favorit lu siapa & kenape? 💜" e="💬" size={56} />
-      <Tahu g={g} x={1560} y={1060} size={560} expr="happy" at={2} acts={[["hop", W("gas!", 0, E - 20)]]} />
+      <Tahu g={g} x={1660} y={1040} size={460} expr="happy" at={2} acts={[["hop", W("gas!", 0, E - 20)]]} />
     </SceneWrap>
   );
 };
@@ -184,14 +184,14 @@ export const S05: React.FC<SP> = ({ seg, g }) => {
   return (
     <SceneWrap seg={seg} inType="zoom">
       <Skyline />
-      <div style={{ position: "absolute", left: 760, top: 560, width: 520, height: 300, background: "#B45309", border: `8px solid ${C.ink}`, borderRadius: 20 }}>
+      <div style={{ position: "absolute", left: 230, top: 540, width: 520, height: 300, background: "#B45309", border: `8px solid ${C.ink}`, borderRadius: 20 }}>
         <div style={{ position: "absolute", top: -90, left: -20, right: -20, height: 90, background: "repeating-linear-gradient(90deg,#DC2626 0 60px,#fff 60px 120px)", border: `8px solid ${C.ink}`, borderRadius: 16 }} />
         <div style={{ position: "absolute", top: 70, width: "100%", textAlign: "center", fontFamily: DISPLAY, fontSize: 64, color: "#FDE68A", WebkitTextStroke: `3px ${C.ink}`, paintOrder: "stroke fill" }}>TAHU GORENG<br />Rp1.000</div>
       </div>
-      <Jali g={g} x={560} y={1020} h={640} eyes={f > tWaduh ? "wide" : "open"} armR={f > tDua ? 140 : -10} />
-      <Emo e="🧮" x={300} y={480} size={150} at={10} />
-      <Count at={tDua} to={200} dur={30} suffix=" JUTA+" x={1380} y={230} size={140} label="tahu goreng 🧈" />
-      {f > tWaduh ? Array.from({ length: 24 }, (_, i) => <div key={i} style={{ position: "absolute", left: 900 + ((i * 97) % 900), top: ((f - tWaduh) * (6 + (i % 5)) + i * 60) % 1100 - 100, fontSize: 70, rotate: `${f * 4 + i * 30}deg` }}>🧈</div>) : null}
+      <Jali g={g} x={1560} y={1030} h={620} eyes={f > tWaduh ? "wide" : "open"} armR={f > tDua ? 140 : -10} />
+      <Emo e="🧮" x={1200} y={520} size={150} at={10} />
+      <Count at={tDua} to={200} dur={30} suffix=" JUTA+" x={1060} y={230} size={140} label="tahu goreng 🧈" />
+      {f > tWaduh ? Array.from({ length: 24 }, (_, i) => <div key={i} style={{ position: "absolute", left: 200 + ((i * 97) % 1100), top: ((f - tWaduh) * (6 + (i % 5)) + i * 60) % 1100 - 100, fontSize: 70, rotate: `${f * 4 + i * 30}deg` }}>🧈</div>) : null}
       <div style={{ position: "absolute", left: 40, top: 40, background: "#FDE68A", border: `5px solid ${C.ink}`, borderRadius: 20, padding: "6px 20px", fontFamily: DISPLAY, fontSize: 40, color: C.ink }}>🧈 BANG JALI (tukang tahu)</div>
       <Badge kind="khayalan" at={4} />
     </SceneWrap>
@@ -246,9 +246,9 @@ export const S07: React.FC<SP> = ({ seg, g }) => {
       <Shot from={tPen} to={E} type="zoom">
         <Stadium />
         <Count at={tPen + 6} to={180000} dur={40} suffix=" ORANG" y={170} size={150} label="penonton 3 malem" />
-        <Kartu at={tNyang} x={1360} y={420} w={640} head="TURIS ASING" text="± 30.000 orang ✈️" e="🌏" />
+        <Kartu at={tNyang} x={1600} y={560} w={560} head="TURIS ASING" text="± 30.000 orang ✈️" e="🌏" />
         <Badge kind="kira" at={tPen} src="Kemenpar (Des 2026)" />
-        <PN g={g} x={300} y={1110} size={330} expr="semangat" />
+        <PN g={g} x={1720} y={1110} size={330} expr="semangat" />
       </Shot>
     </SceneWrap>
   );
@@ -303,7 +303,7 @@ export const S09: React.FC<SP> = ({ seg, g }) => {
       {row(tMen + 10, 260, "Menpar (perkiraan)", "Rp1,9–2,8 T", 900, "#22C55E")}
       {row(W("ekonom", tTung, tTung + 30), 420, "Ekonom CORE", "± Rp900 M", 300, "#F59E0B")}
       {row(W("coldplay", tSeb, tSeb + 20), 580, "Coldplay 2023", "± Rp843 M", 280, "#60A5FA")}
-      {f > tTung ? <Stamp text="TUNGGU DULU!" at={tTung} x={1500} y={300} rot={8} size={64} color="#DC2626" /> : null}
+      {f > tTung ? <Stamp text="TUNGGU DULU!" at={tTung} x={1480} y={480} rot={8} size={64} color="#DC2626" /> : null}
       {f > tJadi ? <Kartu at={tJadi} x={760} y={760} w={1100} text="Angkanye beda-beda, tergantung siapa nyang ngitung ⚖️" size={48} /> : null}
       <Badge kind="kira" at={4} src="Kemenpar; CORE Indonesia; perkiraan konser Coldplay 2023" />
       <PN g={g} x={1720} y={1110} size={330} expr={f > tTung ? "curiga" : "semangat"} />
@@ -318,9 +318,9 @@ export const S10: React.FC<SP> = ({ seg, g }) => {
   return (
     <SceneWrap seg={seg} inType="whip">
       <Stadium lights={false} />
-      <Jali g={g} x={700} y={1040} h={640} eyes="happy" armR={150} armL={120} />
-      {Array.from({ length: 10 }, (_, i) => <Emo key={i} e={["🧈", "💵", "🧈", "🙋"][i % 4]} x={1100 + (i % 5) * 160} y={300 + Math.floor(i / 5) * 220} size={110} at={8 + i * 3} />)}
-      {f > tCir ? <Bubble at={tCir} x={1150} y={700} w={640} text="Cireng 2 bungkus, Bang! 🇲🇾" /> : null}
+      <Jali g={g} x={1560} y={1040} h={600} eyes="happy" armR={150} armL={120} />
+      {Array.from({ length: 10 }, (_, i) => <Emo key={i} e={["🧈", "💵", "🧈", "🙋"][i % 4]} x={110 + (i % 5) * 105} y={300 + Math.floor(i / 5) * 190} size={90} at={8 + i * 3} />)}
+      {f > tCir ? <Bubble at={tCir} x={720} y={640} w={560} text="Cireng 2 bungkus, Bang! 🇲🇾" /> : null}
       <Stamp text="LARIS MANIS! 🤑" at={W("laris,", 0, 15)} x={1450} y={160} rot={-6} size={70} color="#16A34A" />
       <div style={{ position: "absolute", left: 40, top: 40, background: "#FDE68A", border: `5px solid ${C.ink}`, borderRadius: 20, padding: "6px 20px", fontFamily: DISPLAY, fontSize: 40, color: C.ink }}>🧈 BANG JALI (dagang deket GBK)</div>
       <Badge kind="khayalan" at={4} />
@@ -341,7 +341,7 @@ export const S11: React.FC<SP> = ({ seg, g }) => {
         <div style={{ position: "absolute", left: 260, top: 300, width: 600, height: 600, background: "#111", border: `10px solid ${C.ink}`, borderRadius: 60, padding: 34, display: "flex", flexWrap: "wrap", gap: 14, alignContent: "center", justifyContent: "center", scale: String(pop(f, 4, 11)) }}>
           {[1, 2, 3, 4, 5, 6].map((i) => <Img key={i} src={staticFile(`btsindo/foto/kepala${i}.png`)} style={{ width: 160, height: 160, scale: String(pop(f, 8 + i * 4, 12)) }} />)}
         </div>
-        <div style={{ position: "absolute", left: 270, top: 920, fontFamily: FONT, fontWeight: 700, fontSize: 20, color: "#fff", background: "rgba(0,0,0,0.55)", padding: "3px 10px", borderRadius: 8 }}>📷 The White House 2022 (domain publik)</div>
+        <div style={{ position: "absolute", left: 270, top: 258, fontFamily: FONT, fontWeight: 700, fontSize: 20, color: "#fff", background: "rgba(0,0,0,0.55)", padding: "3px 10px", borderRadius: 8 }}>📷 The White House 2022 (domain publik)</div>
         <Kartu at={tKite} x={1300} y={340} w={760} head="KITE" text="Ngerasa kenal deket 💕" e="🥰" />
         <Kartu at={W("padahal", tKite, tKite + 40)} x={1300} y={620} w={760} head="IDOLA" text="Kagak kenal kite 🤷" e="😅" color="#E0E7FF" />
         <Badge kind="fakta" at={tAda} src="Horton & Wohl (1956)" />
@@ -373,14 +373,14 @@ export const S12: React.FC<SP> = ({ seg, g }) => {
         {[["💰", "BTS kaya raya", 0], ["🇮🇩", "Indonesia kebagian rejeki", W("indonesia", 0, 50)], ["💜", "Suka idola itu wajar", W("perasaan", 0, 80)]].map(([e, t, at], i) => (
           <Kartu key={i} at={at as number} x={720} y={160 + i * 250} w={1100} text={t as string} e={e as string} rot={i % 2 ? 1.5 : -1.5} size={64} />
         ))}
-        <PN g={g} x={1700} y={1100} size={420} expr="happy" />
+        <PN g={g} x={1730} y={1110} size={370} expr="happy" />
       </Shot>
       <Shot from={tLu} to={E} type="zoom">
         <FotoBg src="promo.jpg" dark={0.55} blur={4} credit={KR_PROMO} />
         <Big text="LU NONTON KAGAK? 🎫" at={tLu} y={160} size={120} />
         <Kartu at={tLu + 30} x={760} y={380} w={1000} head="KOMEN" text="Abis berapa duit? 💸👇" e="💬" size={60} />
         {f > tJang ? <div style={{ position: "absolute", left: 600, top: 720, background: "#DC2626", border: `8px solid ${C.ink}`, borderRadius: 24, padding: "14px 50px", fontFamily: DISPLAY, fontSize: 90, color: "#fff", scale: String(pop(f, tJang, 9)) }}>🔔 SUBSCRIBE</div> : null}
-        <PN g={g} x={1700} y={1100} size={420} expr="semangat" acts={[["jump", tJang + 10]]} />
+        <PN g={g} x={1730} y={1110} size={370} expr="semangat" acts={[["jump", tJang + 10]]} />
       </Shot>
     </SceneWrap>
   );

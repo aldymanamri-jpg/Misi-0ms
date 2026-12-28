@@ -15,7 +15,7 @@ export const BtsIndo: React.FC = () => (
       return (
         <Sequence key={i} from={from} durationInFrames={dur} name={`${s.id} ${s.scene}`}>
           <Comp seg={s} g={from} />
-          {s.words?.length ? <Captions seg={s} /> : null}
+          {s.words?.length ? <div style={{ position: "absolute", inset: 0, transform: "translateX(-190px) scale(0.9)", transformOrigin: "50% 100%" }}><Captions seg={s} /></div> : null}
         </Sequence>
       );
     })}

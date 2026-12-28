@@ -1,7 +1,7 @@
 """Timeline + mix (VO + backsound + SFX) buat video panjang 'BTS di Indonesia' (16:9)."""
 import json, subprocess, numpy as np, os, re, wave
 ROOT=os.path.dirname(os.path.abspath(__file__))+"/.."
-A=os.environ.get("VO_DIR",ROOT+"/audio")+"/"; OUT=ROOT+"/../animasi-tes/public/btsindo/"; BG=ROOT+"/../backsound/"; MI=ROOT+"/../sfx-mi/"
+A=os.environ.get("VO_DIR",ROOT+"/audio")+"/"; OUT=ROOT+"/../animasi-tes/public/btsindo/"; BG=ROOT+"/../backsound-aman/"; MI=ROOT+"/../sfx-mi/"  # BG = musik orisinal dari musik.py (aman hak cipta)
 os.makedirs(OUT,exist_ok=True)
 SR=48000; FPS=30
 naskah={x["id"]:x for x in json.load(open(ROOT+"/naskah.json"))}
@@ -101,8 +101,8 @@ for s in segments:
     if s["id"]=="intro": put(0,synth("riser")); put(2.0,synth("boom")); put(2.0,synth("tada2"),0.6)
 fx=fx[:N]
 # ---- backsound per bab ----
-MOOD={"intro":"upbeat-jelasin","s01":"upbeat-jelasin","s02":"upbeat-jelasin","s03":"upbeat-jelasin","s04":"upbeat-jelasin","s05":"comedy-moment",
- "s06":"tips","s07":"upbeat-jelasin","s08":"upbeat-jelasin","s09":"plot-twist","s10":"comedy-moment","s11":"dreamy-sad","s12":"upbeat-jelasin","endscreen":"upbeat-jelasin"}
+MOOD={"intro":"upbeat","s01":"upbeat","s02":"upbeat","s03":"upbeat","s04":"upbeat","s05":"comedy",
+ "s06":"tips","s07":"upbeat","s08":"upbeat","s09":"twist","s10":"comedy","s11":"sad","s12":"upbeat","endscreen":"upbeat"}
 bgcache={}; music=np.zeros(N+SR,np.float32); runs=[]
 for s in segments:
     m=MOOD.get(s["id"])
@@ -110,7 +110,7 @@ for s in segments:
     else: runs.append([m,s["start"],s["start"]+s["dur"]])
 for m,a0,a1 in runs:
     if m is None: continue
-    if m not in bgcache: x=dec(BG+m+".mp3"); bgcache[m]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.05
+    if m not in bgcache: x=dec(BG+m+".wav"); bgcache[m]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.05
     x=bgcache[m]; n=int((a1-a0)*SR); rep=np.tile(x,int(np.ceil(n/len(x)))+1)[:n].copy()
     f=int(0.5*SR)
     if n>2*f: rep[:f]*=np.linspace(0,1,f); rep[-f:]*=np.linspace(1,0,f)
