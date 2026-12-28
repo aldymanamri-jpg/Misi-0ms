@@ -12,3 +12,4 @@
 | 2026-12-27 | Bayangin Nyamuk Bisa Ngomong | fRpQLgdOdrI | BYG | lucu-komedi | Karakter sendiri: nyamuk Mimi/Jojo, kamar tidur, orang tidur, CO2, bunga (s25/Nyamuk.tsx). Drive 1_mZhQW3KPdO24nPlAgjLpp7dd5KY2iAz |
 | 2026-12-27 | Tebak-tebakan: Makin Dikurangin Makin Gede? | 8SepNJAJeP8 | INT | momen-aneh | Karakter sendiri: Engkong + lubang galian (prop hole). Drive 19_h9SKCyRgM0Te0nMZBrhH0xBPFA0ec7 |
 | 2026-12-28 | VIDEO PANJANG: BTS di GBK: Indonesia Untung Berapa? (16:9, 4:56) | eXXu4wZ21o8 | FAKTA | orisinal (musik.py) | Upload manual oleh user; judul/deskripsi/tag/chapter diisi via Zapier. Foto asli BIGHIT + White House, Bang Jali, suara Vik/Tommy |
+| 2026-12-28 | Seberapa Kaya BTS? Diitung Pake Tahu Goreng | PLgOgWVC7uU | FAKTA | upbeat-jelasin | Foto asli BIGHIT + White House, Bang Jali, suara Vik/Tommy. Drive 18EFKY8riRsAwhX7hKH293KhukubX9SkO |
