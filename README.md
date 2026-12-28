@@ -9,6 +9,7 @@ efek suara, dan ffmpeg menggabungkan semuanya jadi MP4.
 | Folder | Isi |
 |---|---|
 | `kucing-gelas/` | Video awal: kucing menjatuhkan gelas, "Pause Sebelum Gelasnya Pecah!" |
+| `jiwasraya/` | Video "Skandal Jiwasraya" bergaya noir (tidak terkait Ruang Editor) |
 | `ruang-editor/` | Seri **Tantangan 0 ms** untuk @ruangedit.video (promo CapCut Pro) |
 | `ruang-editor/lib/` | Elemen bersama seri: maskot kucing pixel art (`cat.js`), ruangan, judul, timeline, CTA (`room.js`) |
 | `ruang-editor/ep01-kode-promo/` | #1 Pause di Frame Kode Promo |
