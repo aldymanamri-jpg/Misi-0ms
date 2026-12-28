@@ -3,6 +3,7 @@
 // ===== KONFIGURASI =====
 const FPS=30, DUR=25.4;
 const JUDUL=['SKANDAL JIWASRAYA:','Rp17 TRILIUN LENYAP!'], JUDUL_SELESAI=4.0;
+const AKUN='@arsipjati', AKUN_MULAI=22.7;   // tampil sampai video habis
 const TAMPIL_CAPTION=true;           // false = tanpa teks narasi di bawah
 const PUTIH='#fff', KUNING='#ffd21f', MERAH='#ff3b30', HIJAU='#27c25a';
 // [mulai, teks, warna]
@@ -96,7 +97,7 @@ function s8(t){ // satu dari sekian banyak arsip
   const mr=1-rapi,x=i*990+(rnd(id)-.5)*230*mr*(d?1:0),y=j*1270+(rnd(id+1)-.5)*230*mr*(d?1:0),r=d?lerp((rnd(id+2)-.5)*44,8,rapi):lerp(0,8,rapi);
   L('map',{x:x-549,y:y-1066,s:b,r:r+(1-b)*20})}X.restore();
  const g=pr(t,22.0,.6);X.fillStyle=`rgba(6,6,10,${.5*g})`;X.fillRect(0,0,W,H);
- if(t>22.05){const e=out(pr(t,22.05,.5));glow(540,900,800,`rgba(200,25,25,${.35*e})`);L('detektif',{y:lerp(1500,40,e),s:.98+.03*(t-22)})}
+ if(t>22.05){const e=out(pr(t,22.05,.5));glow(540,900,800,`rgba(200,25,25,${.35*e})`);L('detektif',{y:lerp(1500,85,e),s:.98+.03*(t-22)})}
  const f=pr(t,24.85,.5);if(f>0){X.fillStyle=`rgba(0,0,0,${f})`;X.fillRect(0,0,W,H)}}
 const SC=[[0,s1],[1.4,s2,1,0],[3.5,s3,0,-1],[7.3,s4,0,1],[12.08,s5,-1,0],[15.1,s6,1,0],[18.75,s7],[19.72,s8,0,1]];
 function gambar(f){const t=f/FPS;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;let i=SC.length-1;while(SC[i][0]>t)i--;const[a,fn,dx,dy]=SC[i],k=pr(t+1/FPS,a,.22);
@@ -107,6 +108,7 @@ function gambar(f){const t=f/FPS;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;let
  if(t<JUDUL_SELESAI){const q=pr(t,JUDUL_SELESAI-.2,.2),al=1-q;X.save();X.translate(0,-120*inn(q));g=X.createLinearGradient(0,150,0,820);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');X.globalAlpha=al;X.fillStyle=g;X.fillRect(0,150,W,670);X.globalAlpha=1;
   txt(JUDUL[0],540,445,120,PUTIH,{a:al,sc:lerp(1.06,1,out(pr(t,0,.25))),maxw:900});txt(JUDUL[1],540,600,150,KUNING,{a:al,sc:(lerp(1.08,1,out(pr(t,0,.3))))*(1+.018*Math.sin(t*6)),maxw:940});X.restore()}
  if(TAMPIL_CAPTION&&t<24.9){let c;for(const q of CAP)if(q[0]-.04<=t)c=q;if(c)txt(c[1],540,1500,96,c[2]||PUTIH,{sc:lerp(.82,1,back(pr(t,c[0]-.06,.16))),maxw:900})}
+ if(t>=AKUN_MULAI)txt(AKUN,540,370,130,KUNING,{sc:pop(t,AKUN_MULAI,.34)*(1+.015*Math.sin(t*5)),maxw:900});
  return cv}
 window.renderFrame=f=>gambar(f).toDataURL('image/jpeg',.94);
 const qf=new URLSearchParams(location.search).get('f');siap.then(()=>{if(qf!==null)gambar(+qf);else if(!navigator.webdriver){const s=performance.now();(function a(){gambar(Math.floor((performance.now()-s)/1000*FPS)%TOTAL);requestAnimationFrame(a)})()}});

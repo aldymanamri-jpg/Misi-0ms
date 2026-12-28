@@ -1,4 +1,5 @@
 # python3 audio.py <narasi.wav 44100 stereo> <keluaran.wav>  -> narasi + musik (10%) + SFX
+# argumen ke-3 (opsional): simpan musik saja, volume penuh
 import numpy as np, sys, wave
 from scipy.signal import butter, sosfilt, fftconvolve
 SR=44100; DUR=25.4; N=int(SR*DUR); R=np.random.default_rng(7)
@@ -45,7 +46,7 @@ put(17.3,glass(),1.05); put(17.3,thud(52,.8),1)
 put(18.1,pop(450),.7,-.4); put(18.25,whoosh(.36),.35,-.3); put(18.62,pop(540),.7,.4); put(19.08,pop(640),.7,.2); put(19.82,pop(400,.15),.85)
 for i in range(18): put(20.88+i*.075,pop(380+R.random()*420,.07),.34,R.uniform(-.7,.7))
 put(22.05,whoosh(.5,200,1500),.5); put(22.3,thud(42,1.3),1)
-put(23.2,whoosh(.35),.3); put(23.55,wood(),.45)
+put(22.7,pop(560),.75); put(23.2,whoosh(.35),.3); put(23.55,wood(),.45)
 # musik: drone D minor, denyut jantung, piano jarang
 T=np.arange(N)/SR; m=np.zeros((N,2)); f=lambda n:440*2**((n-69)/12)
 def pad(ns,a,b,g):
@@ -71,4 +72,7 @@ rms=lambda x:np.sqrt((x**2).mean()); m*=rms(v)/rms(m)*BGM*fade; s*=SFX*np.clip((
 db=lambda x:20*np.log10(rms(x)+1e-9); print('RMS narasi %.1f dB, musik %.1f dB, sfx %.1f dB'%(db(v),db(m),db(s)))
 mix=v*.94+m+s; k=.8; a=np.abs(mix); mix=np.where(a>k,np.sign(mix)*(k+(.95-k)*np.tanh((a-k)/(.95-k))),mix)
 print('puncak %.2f'%np.abs(mix).max())
-w=wave.open(sys.argv[2],'wb'); w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mix*32767).astype('<i2').tobytes())
+def simpan(p,x):
+    w=wave.open(p,'wb'); w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((x*32767).astype('<i2').tobytes());w.close()
+simpan(sys.argv[2],mix)
+if len(sys.argv)>3: simpan(sys.argv[3],norm(m)*.89)
