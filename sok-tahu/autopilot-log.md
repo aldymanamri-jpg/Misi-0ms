@@ -11,3 +11,4 @@
 | 2026-12-27 | Gimana Kalau Semua Semut di Dunia Ditimbang? | tD18Woxyt8k | GK | upbeat-jelasin | Dibikin auto pilot. Kode/naskah nggak ke-push (403), cuma ada di patch short-umur-semut.patch |
 | 2026-12-27 | Bayangin Nyamuk Bisa Ngomong | fRpQLgdOdrI | BYG | lucu-komedi | Karakter sendiri: nyamuk Mimi/Jojo, kamar tidur, orang tidur, CO2, bunga (s25/Nyamuk.tsx). Drive 1_mZhQW3KPdO24nPlAgjLpp7dd5KY2iAz |
 | 2026-12-27 | Tebak-tebakan: Makin Dikurangin Makin Gede? | 8SepNJAJeP8 | INT | momen-aneh | Karakter sendiri: Engkong + lubang galian (prop hole). Drive 19_h9SKCyRgM0Te0nMZBrhH0xBPFA0ec7 |
+- 2026-12-28 · VIDEO PANJANG "BTS di GBK: Indonesia Untung Berapa? Seberapa Kaya BTS? 💜" · https://youtu.be/eXXu4wZ21o8 · diupload manual oleh user, judul/deskripsi/tag/chapter diisi via Zapier · format 16:9 4:56, fakta angka + foto asli, backsound orisinal (musik.py), karakter Bang Jali, suara ElevenLabs Vik/Tommy
