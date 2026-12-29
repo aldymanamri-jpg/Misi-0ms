@@ -68,7 +68,7 @@ def list_candidates(accounts, cache, lister=_ytdlp_list):
     out = []
     for line in cache.read_text().splitlines():
         p = line.split("\t")
-        if len(p) >= 4 and p[0].isdigit():
+        if len(p) >= 4 and p[0].isdigit() and p[3] in accounts:  # an account taken off the list drops out at once
             try:
                 out.append((p[0], int(p[1]) if p[1].isdigit() else 0, float(p[2]), p[3], p[4] if len(p) > 4 else ""))
             except ValueError:
@@ -374,7 +374,7 @@ def main():
     else:
         from channel import ids_from_descriptions, read_channel
         lines, cands = read_channel(), list_candidates(load_sources(SOURCES), CACHE)
-        todo = pick(cands, ids_from_descriptions(lines), recent=recent_kinds(lines, cands))
+        todo = pick(cands, ids_from_descriptions(lines), n=6, recent=recent_kinds(lines, cands))  # some get rejected (burned-in text)
         if not todo:
             sys.exit("No unused on-theme TikTok video left; nothing uploaded.")
     (REPO / "output").mkdir(exist_ok=True)

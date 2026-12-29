@@ -57,3 +57,9 @@ def test_description_hashtag_follows_the_animal():
 
 def test_kitten_rescuer_account_counts_as_cat_when_title_is_cut():
     assert kind("Bot fly larvae removed from a 2 p...", "kellykurtzhals") == ("kucing", "larva")
+
+
+def test_candidates_drop_accounts_removed_from_the_list(tmp_path):
+    cache = tmp_path / "c.tsv"
+    cache.write_text("7111111111111111111\t9\t40\tbombervids\ttick\n7222222222222222222\t1\t40\ttanyaj828\tbotfly\n")
+    assert [c[3] for c in list_candidates(["tanyaj828"], cache, lister=lambda a: [])] == ["tanyaj828"]
