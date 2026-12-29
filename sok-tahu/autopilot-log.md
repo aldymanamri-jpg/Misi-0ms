@@ -13,3 +13,8 @@
 | 2026-12-27 | Tebak-tebakan: Makin Dikurangin Makin Gede? | 8SepNJAJeP8 | INT | momen-aneh | Karakter sendiri: Engkong + lubang galian (prop hole). Drive 19_h9SKCyRgM0Te0nMZBrhH0xBPFA0ec7 |
 | 2026-12-28 | VIDEO PANJANG: BTS di GBK: Indonesia Untung Berapa? (16:9, 4:56) | eXXu4wZ21o8 | FAKTA | orisinal (musik.py) | Upload manual oleh user; judul/deskripsi/tag/chapter diisi via Zapier. Foto asli BIGHIT + White House, Bang Jali, suara Vik/Tommy |
 | 2026-12-28 | Seberapa Kaya BTS? Diitung Pake Tahu Goreng | PLgOgWVC7uU | FAKTA | upbeat-jelasin | Foto asli BIGHIT + White House, Bang Jali, suara Vik/Tommy. Drive 18EFKY8riRsAwhX7hKH293KhukubX9SkO |
+| 2026-12-29 | Kalau BTS Mampir ke Rumah Lu | zm90g2g2C6I | KHAYALAN | comedy-moment | Emak/Engkong + kepala foto White House, suara Vik/Mama Mini/Eyang. Upload via resumable (lihat catatan) |
+| 2026-12-29 | BTS Konser di GBK, Indonesia Untung Berapa? | GNDlFYwtlPg | FAKTA | upbeat-jelasin | Bang Jali, foto White House, suara Vik/Tommy. Drive 1vJ0TwCZgUW2yocIQHQr0OLiAUbE83CuQ |
+| 2026-12-29 | Gimana Kalau Lu Nggak Tidur 11 Hari? | 6DbPn3DJP7Q | GK | kekacauan | Bang Melek + jam/kopi/rambu, suara Vik/Tom |
+
+> **Catatan upload (29 Des):** action Zapier `youtube_upload_video` ke-throttle terus (28–29 Des). Jalur yang jalan: `youtube_make_api_mutating_request` POST `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status` (header `X-Upload-Content-Type: video/mp4`, body JSON snippet+status) → ambil header `location` → `curl -X PUT -H "Content-Type: video/mp4" --data-binary @file.mp4 "<location>"`. Cek `channelTitle` = Sok Tahu di respons.
