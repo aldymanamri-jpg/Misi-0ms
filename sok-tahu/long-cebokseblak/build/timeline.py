@@ -13,8 +13,8 @@ def load_vo(p):
     act=e[e>0.02]; r=np.sqrt(np.mean(act**2)) if len(act) else 0.1
     return a*(0.12/r)
 def C(l,sub,col): return ("card",{"dur":2.4,"label":l,"sub":sub,"color":col})
-SEQ=[("intro",{"dur":3.2}),
- ("s01",{"pre":0.4,"post":0.8}),
+SEQ=[
+ ("s01",{"pre":0.15,"post":0.8}),
  C("KONTRAK","100 Hari Cuma Seblak","#FF6B35"),
  ("s02",{"pre":0.4,"post":0.4}),("s03",{"pre":0.3,"post":0.5}),("s04",{"pre":0.3,"post":0.8}),
  C("HARI 3","Kok Nagih?","#FFD23F"),
