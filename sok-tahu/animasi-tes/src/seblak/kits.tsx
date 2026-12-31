@@ -28,7 +28,7 @@ export const PN: React.FC<{ g: number; expr?: Expr | ((f: number) => Expr); at?:
   return (
     <>
       {f >= at ? <Shadow x={x} y={Math.min(1075, y - size * 0.02)} w={size * 0.75} /> : null}
-      <AbsoluteFill style={{ filter: "url(#fx-sss) drop-shadow(8px 14px 12px rgba(25,12,4,0.3))" }}>
+      <AbsoluteFill style={{ filter: "drop-shadow(0 0 2px rgba(255,106,61,0.45)) drop-shadow(8px 14px 12px rgba(25,12,4,0.3))" }}>
         <Mascot gStart={g} x={x} y={y} size={size} expr={e} enterAt={at} flip={flip} acts={acts} mouthArr={TLS.mouth} talk={talk} />
       </AbsoluteFill>
     </>
@@ -51,7 +51,7 @@ export const Orang: React.FC<{ who: keyof typeof STY; g: number; x: number; y: n
   return (
     <>
     {!sitting ? <Shadow x={x} y={y} w={h * 0.5} /> : null}
-    <div style={{ position: "absolute", inset: 0, translate: `${sx}px ${bob}px`, scale: String(s), transformOrigin: `${x}px ${y}px`, filter: "url(#fx-sss) drop-shadow(8px 14px 12px rgba(25,12,4,0.28))" }}>
+    <div style={{ position: "absolute", inset: 0, translate: `${sx}px ${bob}px`, scale: String(s), transformOrigin: `${x}px ${y}px`, filter: "drop-shadow(0 0 2px rgba(255,106,61,0.45)) drop-shadow(8px 14px 12px rgba(25,12,4,0.3))" }}>
       <Person p={STY[who]} x={x} y={y} h={h} eyes={eyes} mouth={m > 0 ? "open" : mouth} talking={m > 0} armL={armL + Math.sin(f / 6) * 5} armR={armR + (m ? Math.sin(f / 4) * 12 : 0)} holdR={holdR} holdL={holdL} flip={flip} sitting={sitting} belly={belly} blush={blush} />
     </div>
     </>
@@ -79,8 +79,8 @@ export const Bg: React.FC<{ n: string; blur?: number; children?: React.ReactNode
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <AbsoluteFill style={{ filter: blur ? `blur(${blur}px)` : undefined, scale: "1.06", translate: `${Math.sin(f / 90) * 14 - Math.min(f, 900) * 0.04}px ${Math.cos(f / 120) * 4}px` }}>
-        <Img src={A(n)} style={{ width: 1920, height: 1080 }} />
+      <AbsoluteFill style={{ scale: "1.06", translate: `${Math.sin(f / 90) * 14 - Math.min(f, 900) * 0.04}px ${Math.cos(f / 120) * 4}px` }}>
+        <Img src={A(blur ? n.replace(".jpg", "-soft.jpg") : n)} style={{ width: 1920, height: 1080 }} />
         {children}
       </AbsoluteFill>
     </AbsoluteFill>

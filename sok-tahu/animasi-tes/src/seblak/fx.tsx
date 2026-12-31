@@ -166,9 +166,10 @@ export const Fog: React.FC<{ color?: string; n?: number; y?: number; beams?: boo
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {beams ? (
-        <svg width={1920} height={1080} style={{ position: "absolute", inset: 0, mixBlendMode: "screen", filter: "blur(18px)" }}>
+        <svg width={1920} height={1080} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+          <defs><linearGradient id={`bmg${seed}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={`rgba(${color},1)`} /><stop offset="1" stopColor={`rgba(${color},0)`} /></linearGradient></defs>
           {[0, 1, 2, 3].map((i) => (
-            <polygon key={i} points={`${120 + i * 260},-40 ${260 + i * 260},-40 ${980 + i * 300},1100 ${700 + i * 300},1100`} fill={`rgba(${color},${(0.1 + 0.05 * Math.sin(f / 25 + i)) * o * 2})`} />
+            <polygon key={i} points={`${120 + i * 260},-40 ${260 + i * 260},-40 ${980 + i * 300},1100 ${700 + i * 300},1100`} fill={`url(#bmg${seed})`} opacity={(0.1 + 0.05 * Math.sin(f / 25 + i)) * o * 2} />
           ))}
         </svg>
       ) : null}
@@ -176,7 +177,7 @@ export const Fog: React.FC<{ color?: string; n?: number; y?: number; beams?: boo
         const w = 700 + random(`${seed}w${i}`) * 700;
         const x = ((random(`${seed}x${i}`) * 2400 + f * (0.4 + random(`${seed}s${i}`) * 0.6)) % 2600) - 600;
         const yy = y + random(`${seed}y${i}`) * (1080 - y) - w * 0.2;
-        return <div key={i} style={{ position: "absolute", left: x, top: yy, width: w, height: w * 0.4, borderRadius: "50%", background: `radial-gradient(ellipse, rgba(${color},${0.3 * o}) 0%, rgba(${color},0) 70%)`, filter: "blur(20px)" }} />;
+        return <div key={i} style={{ position: "absolute", left: x, top: yy, width: w, height: w * 0.4, borderRadius: "50%", background: `radial-gradient(ellipse, rgba(${color},${0.3 * o}) 0%, rgba(${color},0) 70%)` }} />;
       })}
     </AbsoluteFill>
   );
