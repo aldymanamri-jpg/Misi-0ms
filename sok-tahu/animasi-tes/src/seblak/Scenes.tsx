@@ -2,26 +2,33 @@ import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { useCurrentFrame } from "../ep04/frame";
 import { Bokeh, SceneWrap, Neon, Stamp, Vignette, segFrames, C, DISPLAY, FONT, pop, appear, clamp } from "../ep04/lib";
-import { Shot, Bubble, Burst, HouseEnv, ClinicEnv } from "../ep04/kit";
+import { Shot, Bubble, Burst } from "../ep04/kit";
 import { Big } from "../ep04/World";
 import { Warp } from "../prikitiw/kitp";
 import { Badge, Kartu, Count, Grad } from "../btsindo/kitb";
-import { Fog, Noise } from "./fx";
-import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon } from "./kits";
+import { Fog, Noise, Reflect } from "./fx";
+import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon, Bg, Prop, A } from "./kits";
 
 /** latar jalan 2,5D: plane latar soft-focus + pan pelan, kabut & berkas cahaya, grain */
-const Jalan: React.FC<{ night?: boolean }> = ({ night }) => {
-  const f = useCurrentFrame();
-  return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{ filter: "blur(2.6px) saturate(1.05)", scale: "1.06", translate: `${Math.sin(f / 90) * 14 - f * 0.05}px 0px` }}>
-        <HouseEnv mode={night ? "night" : "morning"} />
-        <Noise id="jalan" freq={0.7} opacity={0.1} />
-      </AbsoluteFill>
-      <Fog color={night ? "170,190,255" : "255,236,200"} n={5} y={560} o={0.55} seed="jalan" />
-    </AbsoluteFill>
-  );
-};
+const Jalan: React.FC<{ night?: boolean; warung?: boolean }> = ({ night, warung }) => (
+  <AbsoluteFill>
+    <Bg n={warung ? "bg-gerobak.jpg" : night ? "bg-gang-malam.jpg" : "bg-gang.jpg"} blur={2.2}>
+      {warung ? (
+        <div style={{ position: "absolute", left: 868, top: 112, width: 530, height: 170, display: "flex", alignItems: "center", justifyContent: "center", rotate: "-1.5deg", fontFamily: DISPLAY, fontSize: 62, lineHeight: 0.95, textAlign: "center", color: "#DC2626", WebkitTextStroke: `3px ${C.ink}`, paintOrder: "stroke fill" }}>SEBLAK<br />BANG JALI</div>
+      ) : null}
+      <Noise id="jalan" freq={0.7} opacity={0.08} />
+    </Bg>
+    <Fog color={night ? "170,190,255" : "255,236,200"} n={5} y={560} o={night ? 0.4 : 0.5} seed="jalan" beams={!night} />
+  </AbsoluteFill>
+);
+const Clinic: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+  <AbsoluteFill>
+    <Bg n="bg-puskesmas.jpg" blur={2} />
+    <Fog color="255,250,240" n={3} y={600} o={0.35} seed="kl" />
+    {children ? <Reflect floor={1000} o={0.14}>{children}</Reflect> : null}
+    {children}
+  </AbsoluteFill>
+);
 
 /* ================= INTRO ================= */
 export const Intro: React.FC<SP> = ({ seg, g }) => {
@@ -95,10 +102,10 @@ export const S02: React.FC<SP> = ({ seg, g }) => {
   const tMas = W("masalahnye,", 0, E * 0.45), tKer = W("kerupuk.", tMas, E * 0.8);
   return (
     <SceneWrap seg={seg} inType="whip">
-      <Jalan />
-      <Gerobak x={760} y={1010} s={1.05} tumpuk={f > tKer ? 18 : f > tMas ? 6 : 0} />
-      <Orang who="jali" g={g} x={1260} y={1060} h={560} eyes={f > tMas ? "wide" : "happy"} armR={f > tKer ? 150 : -15} />
-      {f > tKer ? <Count at={tKer} to={300} dur={20} x={760} y={170} size={150} suffix=" BUNGKUS" label="kerupuk salah order 😱" /> : <Kartu at={6} x={700} y={110} w={820} head="GANTI USAHA" text="Gorengan ➜ SEBLAK" e="🔁" />}
+      <Jalan warung />
+      <Gerobak tumpuk={f > tKer ? 18 : f > tMas ? 6 : 0} />
+      <Orang who="jali" g={g} x={520} y={1060} h={560} eyes={f > tMas ? "wide" : "happy"} armR={f > tKer ? 150 : -15} />
+      {f > tKer ? <Count at={tKer} to={300} dur={20} x={480} y={170} size={130} suffix=" BUNGKUS" label="kerupuk salah order 😱" /> : <Kartu at={6} x={440} y={110} w={720} head="GANTI USAHA" text="Gorengan ➜ SEBLAK" e="🔁" />}
       <Badge kind="khayalan" at={2} />
       <PN g={g} x={1730} y={1090} size={330} expr={f > tKer ? "ngakak" : "penasaran"} at={0} />
     </SceneWrap>
@@ -111,12 +118,12 @@ export const S03: React.FC<SP> = ({ seg, g }) => {
   const tAsal = W("asal", 0, E * 0.3), tBayar = W("bayar", tAsal, E * 0.6);
   return (
     <SceneWrap seg={seg} inType="zoom">
-      <Jalan />
-      <Gerobak x={420} y={1010} s={0.85} tumpuk={18} />
-      <Orang who="jali" g={g} x={1000} y={1060} h={600} eyes="happy" armR={70} />
-      <Orang who="lu" g={g} x={1500} y={1060} h={540} eyes="wide" mouth="o" flip />
-      <Kartu at={tAsal} x={1240} y={90} w={900} head="KONTRAK 100 HARI" text="Makan CUMA seblak = Rp50.000/hari" e="📝" size={54} />
-      {f > tBayar ? <Ikon k="uang" x={1250} y={520} s={0.9} at={tBayar} rot={Math.sin(f / 6) * 6} /> : null}
+      <Jalan warung />
+      <Gerobak tumpuk={18} />
+      <Orang who="lu" g={g} x={260} y={1060} h={540} eyes="wide" mouth="o" />
+      <Orang who="jali" g={g} x={620} y={1060} h={600} eyes="happy" armR={70} flip />
+      <Kartu at={tAsal} x={1280} y={330} w={820} head="KONTRAK 100 HARI" text="Makan CUMA seblak = Rp50.000/hari" e="📝" size={54} />
+      {f > tBayar ? <Ikon k="uang" x={440} y={460} s={0.9} at={tBayar} rot={Math.sin(f / 6) * 6} /> : null}
     </SceneWrap>
   );
 };
@@ -144,7 +151,7 @@ export const S05: React.FC<SP> = ({ seg, g }) => {
       <Shot from={0} to={tIni} type="cut">
         <Jalan />
         <Kalender x={220} y={220} hari={3} at={2} />
-        <Orang who="lu" g={g} x={900} y={1060} h={560} eyes="happy" mouth="grin" armR={120} holdR={<svg width={160} height={120} viewBox="-80 -60 160 120" style={{ overflow: "visible" }}><g stroke="#1E1B2E" strokeWidth={5}><rect x={-60} y={-8} width={130} height={12} rx={6} fill="#D6A15A" transform="rotate(-18)" /><rect x={-60} y={10} width={130} height={12} rx={6} fill="#C08440" transform="rotate(-8)" /></g></svg>} shake={2} />
+        <Orang who="lu" g={g} x={900} y={1060} h={560} eyes="happy" mouth="grin" armR={120} holdR={<image href={A("sumpit.png")} x={-75} y={-70} width={150} height={141} transform="rotate(-20)" />} shake={2} />
         <Mangkok x={1200} y={900} s={0.9} lvl={5} />
         {[0, 1, 2].map((i) => <Ikon key={i} k="keringat" x={780 + i * 90} y={420 - ((f * 2 + i * 20) % 60)} s={0.45} />)}
         <PN g={g} x={1740} y={1090} size={330} expr="songong" at={0} />
@@ -174,7 +181,7 @@ export const S06: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="whip">
       <Jalan />
       <Orang who="engkong" g={g} x={820} y={1060} h={540} eyes={f > tNangis ? "closed" : "open"} mouth={f > tNangis ? "sad" : "smile"} armR={60} />
-      <Ikon k="cabai" x={1220} y={760} s={1.1} at={10} rot={-10} />
+      <Prop n="cabai.png" x={1220} y={860} w={220} at={10} rot={-10} bob={6} />
       {f > tNangis ? [0, 1].map((i) => <div key={i} style={{ position: "absolute", left: 770 + i * 90, top: 640 + ((f * 6) % 120), width: 18, height: 30, borderRadius: 10, background: "#38BDF8" }} />) : null}
       <PN g={g} x={1700} y={1080} size={380} expr="ngakak" talk={false} at={0} />
     </SceneWrap>
@@ -242,7 +249,7 @@ export const S08: React.FC<SP> = ({ seg, g }) => {
         <Kartu at={W("dua", tTerus, tTerus + 60)} x={1350} y={700} w={620} text="2 jam: laper + ngantuk 😴" size={44} />
       </Shot>
       <Shot from={tLu} to={E} type="whip">
-        <Jalan />
+        <Jalan night />
         <Orang who="lu" g={g} x={900} y={1060} h={520} eyes="closed" mouth="flat" sitting />
         <Mangkok x={900} y={860} s={0.8} lvl={4} steam={false} />
         <Ikon k="zzz" x={1040} y={460 - ((f * 2) % 80)} s={1.2} />
@@ -293,6 +300,7 @@ export const S10: React.FC<SP> = ({ seg, g }) => {
           <div style={{ position: "absolute", left: 120, top: 80, fontFamily: DISPLAY, fontSize: 80, color: "#FDE68A" }}>WC</div>
         </div>
         {f < tKeb ? <Kartu at={4} x={1300} y={160} w={560} text="Anget... wangi kencur ☺️" size={46} /> : null}
+        {f < tKeb ? <Prop n="kencur.png" x={1300} y={560} w={240} at={10} shadow={false} bob={6} /> : null}
         {f >= tLima && f < tKeb ? <Count at={tLima} to={5} from={1} dur={Math.max(4, tKeb - tLima)} x={860} y={120} size={150} /> : null}
         <Api x={860} y={900} s={1.4} at={tKeb} n={7} />
         {f >= tKeb ? <Big text="KEBAKARAN!!" at={tKeb} y={90} size={170} color="#FDE68A" /> : null}
@@ -400,11 +408,10 @@ export const S13: React.FC<SP> = ({ seg, g }) => {
 /* ================= S14 Jali level 10 ================= */
 export const S14: React.FC<SP> = ({ seg, g }) => (
   <SceneWrap seg={seg} inType="whip">
-    <Jalan />
-    <Gerobak x={480} y={1010} s={0.85} />
-    <Orang who="jali" g={g} x={1100} y={1060} h={600} eyes="wide" armL={140} armR={140} shake={3} />
-    <Ikon k="cabai" x={1450} y={500} s={1} at={6} rot={-20} />
-    <Ikon k="tanya" x={1590} y={380} s={1} at={12} />
+    <Jalan warung />
+    <Orang who="jali" g={g} x={560} y={1060} h={600} eyes="wide" armL={140} armR={140} shake={3} />
+    <Prop n="cabai.png" x={860} y={560} w={190} at={6} rot={-20} shadow={false} bob={8} />
+    <Ikon k="tanya" x={960} y={330} s={1} at={12} />
   </SceneWrap>
 );
 
@@ -440,13 +447,13 @@ export const S16: React.FC<SP> = ({ seg, g }) => {
   const tTerus = W("terus", 0, E * 0.4), tBau = W("kok", tTerus + 30, E * 0.65), tMas = W("mas.", tBau, E * 0.8);
   return (
     <SceneWrap seg={seg} inType="zoom">
-      <ClinicEnv>
-        <Orang who="dokter" g={g} x={1260} y={1060} h={580} eyes={f > tBau ? "side" : "open"} armR={80} holdR={<svg width={120} height={150} viewBox="-60 -80 120 160" style={{ overflow: "visible" }}><g stroke="#1E1B2E" strokeWidth={5}><rect x={-52} y={-66} width={104} height={132} rx={8} fill="#A16207" /><rect x={-40} y={-46} width={80} height={102} fill="#fff" /></g></svg>} />
+      <Clinic>
+        <Orang who="dokter" g={g} x={1260} y={1060} h={580} eyes={f > tBau ? "side" : "open"} armR={80} holdR={<image href={A("papan.png")} x={-60} y={-80} width={120} height={152} />} />
         <Orang who="lu" g={g} x={640} y={1060} h={520} eyes={f > tMas ? "closed" : "side"} mouth="flat" />
         {f < tTerus ? <Kartu at={6} x={1500} y={110} w={560} head="HASIL CEK" text="Tensi ⬆️ Serat ⬇️ Vitamin ⬇️" size={42} /> : null}
         {f > tBau ? <Ikon k="endus" x={1000} y={520} s={1} at={tBau} /> : null}
         {f > tMas ? <Big text="JANGAN BILANG SEBLAK..." at={tMas} y={110} size={110} color="#FDE68A" /> : null}
-      </ClinicEnv>
+      </Clinic>
     </SceneWrap>
   );
 };
@@ -504,14 +511,16 @@ export const S20: React.FC<SP> = ({ seg, g }) => {
   return (
     <SceneWrap seg={seg} inType="zoom">
       <Shot from={0} to={tCebok} type="cut">
-        <Jalan />
-        <Gerobak x={480} y={1010} s={0.85} />
-        <Orang who="jali" g={g} x={1000} y={1060} h={560} eyes="happy" armR={90} />
-        <Mangkok x={1450} y={760} s={1.1} sehat at={10} />
+        <Jalan warung />
+        <Orang who="jali" g={g} x={560} y={1060} h={560} eyes="happy" armR={90} />
+        <Mangkok x={1180} y={540} s={0.85} sehat at={10} />
+        <Prop n="sawi.png" x={1450} y={620} w={160} at={18} shadow={false} />
+        <Prop n="wortel.png" x={950} y={640} w={150} at={24} shadow={false} />
       </Shot>
       <Shot from={tCebok} to={tBegitu} type="whip">
         <WC kuah={false} keranOn={0}>
-          <Kartu at={tCebok + 2} x={760} y={200} w={800} text="Air bersih + sabun 🧼" e="💧" size={60} />
+          <Kartu at={tCebok + 2} x={760} y={200} w={800} text="Air bersih + sabun" e="💧" size={60} />
+          <Prop n="sabun.png" x={760} y={760} w={260} at={tCebok + 10} />
         </WC>
       </Shot>
       <Shot from={tBegitu} to={E} type="zoom">
