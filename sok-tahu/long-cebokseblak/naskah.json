@@ -1,0 +1,170 @@
+[
+ {
+  "id": "s01",
+  "scene": "hook",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Seratus hari. Pagi, siang, malem: seblak. Dan di hari kelima puluh, seblak nggak cuma masuk dari atas. Seblak juga dipake buat cebok. Ini cerita gimana itu bisa kejadian. Gue Sok Tahu, pegangan!"
+ },
+ {
+  "id": "s02",
+  "scene": "awal",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Ceritanye, Bang Jali banting setir dari gorengan ke seblak. Masalahnye, die salah order. Kerupuk tiga ratus bungkus."
+ },
+ {
+  "id": "s03",
+  "scene": "awal-jali",
+  "who": "jali",
+  "voice": "Puck",
+  "style": "Baca dengan logat Betawi kental, suara abang-abang pedagang yang heboh",
+  "text": "Gini aje. Lu makan seblak aye tiap hari, gratis. Asal seratus hari kagak makan nyang laen, aye bayar lima puluh rebu sehari. Buat konten!"
+ },
+ {
+  "id": "s04",
+  "scene": "awal2",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Lima puluh rebu kali seratus, lima juta. Lu jabat tangannye sebelum die berubah pikiran."
+ },
+ {
+  "id": "s05",
+  "scene": "h3",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari ketiga, lu ngerasa jenius. Kepedesan, keringetan, tapi kok seneng? Ini faktanye. Pedes itu bukan rasa, tapi sinyal sakit. Zat capsaicin di cabe nempel ke sensor panas namanye TRPV1. Otak ngira mulut lu kebakaran, terus ngeluarin endorfin buat nenangin. Efeknye: enak, dan pengen lagi."
+ },
+ {
+  "id": "s06",
+  "scene": "h3-engkong",
+  "who": "engkong",
+  "voice": "Charon",
+  "style": "Baca sebagai kakek Betawi yang cerewet dan lucu",
+  "text": "Engkong dulu juga gitu. Sekarang Engkong liat sambel aje, nangis duluan!"
+ },
+ {
+  "id": "s07",
+  "scene": "h15",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari kelima belas, pedesnye pindah lokasi. Masuk panas, keluar lebih panas. Soalnye sensor TRPV1 itu ada di sepanjang saluran cerna, sampe ke ujungnye. Makanye makanan pedes bisa kerasa dua kali. Lu mulai jalan ngangkang. Bang Jali nyatet di bukunye: hari lima belas, masih idup."
+ },
+ {
+  "id": "s08",
+  "scene": "h30",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari ketiga puluh. Isi seblak kebanyakan tepung: kerupuk, makaroni. Kenyang iya, serat hampir nol. Padahal bakteri baik di usus lu makanannye serat. Kalau kagak dikasih, jumlahnye bisa turun. Terus tepung putih cepet berubah jadi gula darah. Naik cepet, turun cepet. Dua jam abis makan, lu udah laper lagi, dan ngantuk berat. Lu ketiduran di atas mangkok. Muka lu nyetak kerupuk."
+ },
+ {
+  "id": "s09",
+  "scene": "h50",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari kelima puluh. Air PAM se-gang mati. Galon abis. Lu kebelet. Di WC cuma ada satu ember: kuah seblak sisa jualan. Kontraknye bilang cuma seblak. Lu mikir: yaudah, semua serba seblak. Lu ambil gayung."
+ },
+ {
+  "id": "s10",
+  "scene": "cebok1",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Siraman pertama: anget, wangi kencur. Lima detik kemudian: kebakaran! Sensor TRPV1 juga ada di kulit dan selaput lendir, dan di daerah situ sensornye rapet banget. Lu refleks nyiram lagi. Makin panas! Soalnye capsaicin larut di lemak, bukan di air. Kuah seblak berminyak, jadi capsaicin-nye malah nempel dan nyebar. Makin disiram kuah, makin rata pedesnye."
+ },
+ {
+  "id": "s11",
+  "scene": "cebok-jali",
+  "who": "jali",
+  "voice": "Puck",
+  "style": "Baca dengan logat Betawi kental, suara abang-abang pedagang yang heboh",
+  "text": "Woy! Siape nyang teriak? Ada maling?!"
+ },
+ {
+  "id": "s12",
+  "scene": "cebok2",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari kelima puluh satu: perih. Kuahnye asin, dan garam kena lecet kecil rasanye kayak luka kena air laut. Hari kelima puluh tiga: gateeel. Sisa minyak, tepung, sama penyedap nyang ketinggalan di kulit nyang anget dan lembab, jadi makanan buat bakteri dan jamur. Kalau kena terus-terusan, bisa jadi dermatitis iritan: merah, perih, gatel, sampe lecet. Dan kucing tetangga mulai ngikutin lu. Tiga ekor."
+ },
+ {
+  "id": "s13",
+  "scene": "h70",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari ketujuh puluh. Kuah seblak tinggi garam. Kemenkes nyaranin garam paling banyak sekitar satu sendok teh sehari. Tiga mangkok seblak bisa lewat jauh. Badan lu nahan air: muka sembab, jari bengkak. Terus ada nyang aneh. Level lima kerasa biasa aje. Ini nyata: kalau kena capsaicin terus-terusan, sensornye jadi capek dan kurang peka. Tapi kurang kerasa bukan berarti aman. Lu minta level sepuluh."
+ },
+ {
+  "id": "s14",
+  "scene": "h70-jali",
+  "who": "jali",
+  "voice": "Puck",
+  "style": "Baca dengan logat Betawi kental, suara abang-abang pedagang yang heboh",
+  "text": "Level sepuluh? Aye aje kagak punya cabe sebanyak itu!"
+ },
+ {
+  "id": "s15",
+  "scene": "h85",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari kedelapan puluh lima. Lu kagak bisa duduk, badan lemes, sariawan kagak sembuh-sembuh. Bang Jali ngebonceng lu ke puskesmas. Lu berdiri di jok belakang."
+ },
+ {
+  "id": "s16",
+  "scene": "dokter",
+  "who": "dokter",
+  "voice": "Kore",
+  "style": "Baca sebagai dokter puskesmas yang sabar tapi bingung",
+  "text": "Tensinya tinggi, kurang serat, kurang vitamin. Terus ini kulitnya kok iritasi begini, Mas? Kok bau kencur? Mas. Jangan bilang seblak."
+ },
+ {
+  "id": "s17",
+  "scene": "twist",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Pulang dari puskesmas, lu ngedumel soal air mati."
+ },
+ {
+  "id": "s18",
+  "scene": "twist-jali",
+  "who": "jali",
+  "voice": "Puck",
+  "style": "Baca dengan logat Betawi kental, suara abang-abang pedagang yang heboh",
+  "text": "Air mati? PAM udah nyala dari hari kelima puluh satu! Lu kagak pernah muter keran? Lagian kontrak aye mah soal makan. Cebok mah kagak diitung, Tong!"
+ },
+ {
+  "id": "s19",
+  "scene": "twist2",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Lu puter keran WC. Air ngocor. Tiga puluh lima hari. Keran di sebelah lu."
+ },
+ {
+  "id": "s20",
+  "scene": "penutup",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Lima belas hari terakhir, lu tetep makan seblak. Tapi versi baru: kerupuk dikit, ada telor, sawi, wortel, kuah kagak keasinan, level satu. Dan cebok pake air bersih sama sabun. Begitu pola makan dibenerin, bakteri usus bisa mulai berubah dalam hitungan hari. Iritasi ringan biasanya membaik kalau pemicunye disetop. Kalau sampe lecet atau infeksi, periksa ke tenaga kesehatan."
+ },
+ {
+  "id": "s21",
+  "scene": "akhir",
+  "who": "nar",
+  "voice": "Fenrir",
+  "style": "Baca dengan logat Betawi ringan, gaya narator kocak yang sok tahu, tempo cepat dan ekspresif",
+  "text": "Hari keseratus, lu menang lima juta. Malemnye lu cebok pake air keran. Adem. Itu cebok paling nikmat seumur idup lu. Seblak kagak salah. Nyang salah itu kalau cuma seblak, dan kalau seblaknye salah tempat. Nah, kalau lu ditantang seratus hari cuma makan satu makanan, lu pilih apa? Komen! Jangan jawab seblak."
+ }
+]

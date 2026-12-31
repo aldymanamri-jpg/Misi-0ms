@@ -23,6 +23,7 @@ import { MESIN } from "./mesin";
 import { FreekitiwShort, FREEKITIW_FRAMES } from "./s25/Freekitiw";
 import { Prikitiw, PRIKITIW_FRAMES } from "./prikitiw/Prikitiw";
 import { BtsIndo, BTSINDO_FRAMES } from "./btsindo/BtsIndo";
+import { Seblak, SEBLAK_FRAMES } from "./seblak/Seblak";
 import { Tes3D, TES3D_FRAMES } from "./kucing/Tes3D";
 import { Tahu3D, TAHU3D_FRAMES } from "./tes3d/Tahu3D";
 import { Tes25D, TES25D_FRAMES } from "./kucing/Tes25D";
@@ -61,6 +62,7 @@ export const RemotionRoot: React.FC = () => {
       {MESIN.map((m) => <Composition key={m.id} id={m.id} component={m.s.Comp} durationInFrames={m.s.frames} fps={30} width={1080} height={1920} />)}
       <Composition id="Prikitiw" component={Prikitiw} durationInFrames={PRIKITIW_FRAMES} fps={30} width={1920} height={1080} />
       <Composition id="BtsIndo" component={BtsIndo} durationInFrames={BTSINDO_FRAMES} fps={30} width={1920} height={1080} />
+      <Composition id="Seblak" component={Seblak} durationInFrames={SEBLAK_FRAMES} fps={30} width={1920} height={1080} />
       <Composition id="FreekitiwShort" component={FreekitiwShort} durationInFrames={FREEKITIW_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="S25Test" component={S25Test} durationInFrames={90} fps={30} width={1080} height={1920} />
       <Composition id="KucingShort" component={KucingShort} durationInFrames={KUCING_FRAMES} fps={30} width={1080} height={1920} />
