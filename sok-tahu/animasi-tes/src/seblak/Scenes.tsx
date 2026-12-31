@@ -4,12 +4,24 @@ import { useCurrentFrame } from "../ep04/frame";
 import { Bokeh, SceneWrap, Neon, Stamp, Vignette, segFrames, C, DISPLAY, FONT, pop, appear, clamp } from "../ep04/lib";
 import { Shot, Bubble, Burst, HouseEnv, ClinicEnv } from "../ep04/kit";
 import { Big } from "../ep04/World";
-import { Emo } from "../ep04/Ojol";
 import { Warp } from "../prikitiw/kitp";
 import { Badge, Kartu, Count, Grad } from "../btsindo/kitb";
-import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS } from "./kits";
+import { Fog, Noise } from "./fx";
+import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon } from "./kits";
 
-const Jalan: React.FC<{ night?: boolean }> = ({ night }) => <HouseEnv mode={night ? "night" : "morning"} />;
+/** latar jalan 2,5D: plane latar soft-focus + pan pelan, kabut & berkas cahaya, grain */
+const Jalan: React.FC<{ night?: boolean }> = ({ night }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ filter: "blur(2.6px) saturate(1.05)", scale: "1.06", translate: `${Math.sin(f / 90) * 14 - f * 0.05}px 0px` }}>
+        <HouseEnv mode={night ? "night" : "morning"} />
+        <Noise id="jalan" freq={0.7} opacity={0.1} />
+      </AbsoluteFill>
+      <Fog color={night ? "170,190,255" : "255,236,200"} n={5} y={560} o={0.55} seed="jalan" />
+    </AbsoluteFill>
+  );
+};
 
 /* ================= INTRO ================= */
 export const Intro: React.FC<SP> = ({ seg, g }) => {
@@ -35,7 +47,7 @@ export const Card: React.FC<SP> = ({ seg }) => {
     <SceneWrap seg={seg} inType="zoom" bg="#000">
       <Warp hue={10} speed={1.4} />
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", paddingBottom: 40 }}>
-        <div style={{ scale: String(interpolate(f, [0, 70], [0.92, 1.06])) }}><Neon text={s.label ?? ""} color={col} size={200} /></div>
+        <div style={{ position: "relative", scale: String(interpolate(f, [0, 70], [0.92, 1.06])) }}><div style={{ position: "absolute", inset: -30, filter: "blur(30px)", opacity: 0.45, mixBlendMode: "screen" }}><Neon text={s.label ?? ""} color={col} size={200} /></div><Neon text={s.label ?? ""} color={col} size={200} /></div>
         <div style={{ marginTop: 10, scale: String(pop(f, 12, 10)), fontFamily: DISPLAY, fontSize: 100, color: col, WebkitTextStroke: `5px ${C.ink}`, paintOrder: "stroke fill", textShadow: `0 8px 0 ${C.ink}`, letterSpacing: 2 }}>{s.sub}</div>
       </AbsoluteFill>
       <Vignette strength={0.7} />
@@ -104,7 +116,7 @@ export const S03: React.FC<SP> = ({ seg, g }) => {
       <Orang who="jali" g={g} x={1000} y={1060} h={600} eyes="happy" armR={70} />
       <Orang who="lu" g={g} x={1500} y={1060} h={540} eyes="wide" mouth="o" flip />
       <Kartu at={tAsal} x={1240} y={90} w={900} head="KONTRAK 100 HARI" text="Makan CUMA seblak = Rp50.000/hari" e="📝" size={54} />
-      {f > tBayar ? <Emo e="💸" x={1250} y={520} size={130} at={tBayar} /> : null}
+      {f > tBayar ? <Ikon k="uang" x={1250} y={520} s={0.9} at={tBayar} rot={Math.sin(f / 6) * 6} /> : null}
     </SceneWrap>
   );
 };
@@ -117,7 +129,7 @@ export const S04: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="whip">
       <Burst a="#15803D" b="#22C55E" />
       <Count at={4} to={5000000} dur={36} prefix="Rp" x={760} y={330} size={180} label="50 rebu × 100 hari" />
-      {f > tLu ? <Emo e="🤝" x={760} y={760} size={240} at={tLu} /> : null}
+      {f > tLu ? <Ikon k="salaman" x={760} y={760} s={1.4} at={tLu} /> : null}
       <PN g={g} x={1640} y={1060} size={460} expr={f > tLu ? "songong" : "cinta"} at={0} acts={[["hop", tLu]]} />
     </SceneWrap>
   );
@@ -132,9 +144,9 @@ export const S05: React.FC<SP> = ({ seg, g }) => {
       <Shot from={0} to={tIni} type="cut">
         <Jalan />
         <Kalender x={220} y={220} hari={3} at={2} />
-        <Orang who="lu" g={g} x={900} y={1060} h={560} eyes="happy" mouth="grin" armR={120} holdR={<div style={{ fontSize: 90 }}>🥢</div>} shake={2} />
+        <Orang who="lu" g={g} x={900} y={1060} h={560} eyes="happy" mouth="grin" armR={120} holdR={<svg width={160} height={120} viewBox="-80 -60 160 120" style={{ overflow: "visible" }}><g stroke="#1E1B2E" strokeWidth={5}><rect x={-60} y={-8} width={130} height={12} rx={6} fill="#D6A15A" transform="rotate(-18)" /><rect x={-60} y={10} width={130} height={12} rx={6} fill="#C08440" transform="rotate(-8)" /></g></svg>} shake={2} />
         <Mangkok x={1200} y={900} s={0.9} lvl={5} />
-        {[0, 1, 2].map((i) => <Emo key={i} e="💦" x={780 + i * 90} y={420 - ((f * 2 + i * 20) % 60)} size={60} />)}
+        {[0, 1, 2].map((i) => <Ikon key={i} k="keringat" x={780 + i * 90} y={420 - ((f * 2 + i * 20) % 60)} s={0.45} />)}
         <PN g={g} x={1740} y={1090} size={330} expr="songong" at={0} />
       </Shot>
       <Shot from={tIni} to={tOtak} type="zoom">
@@ -162,7 +174,7 @@ export const S06: React.FC<SP> = ({ seg, g }) => {
     <SceneWrap seg={seg} inType="whip">
       <Jalan />
       <Orang who="engkong" g={g} x={820} y={1060} h={540} eyes={f > tNangis ? "closed" : "open"} mouth={f > tNangis ? "sad" : "smile"} armR={60} />
-      <Emo e="🌶️" x={1220} y={760} size={150} at={10} />
+      <Ikon k="cabai" x={1220} y={760} s={1.1} at={10} rot={-10} />
       {f > tNangis ? [0, 1].map((i) => <div key={i} style={{ position: "absolute", left: 770 + i * 90, top: 640 + ((f * 6) % 120), width: 18, height: 30, borderRadius: 10, background: "#38BDF8" }} />) : null}
       <PN g={g} x={1700} y={1080} size={380} expr="ngakak" talk={false} at={0} />
     </SceneWrap>
@@ -188,12 +200,12 @@ export const S07: React.FC<SP> = ({ seg, g }) => {
         <Badge kind="fakta" at={tSoal} src="Caterina dkk., Nature (1997)" />
         <Kartu at={tSoal + 4} x={760} y={110} w={1000} text="Sensor TRPV1 ada di sepanjang saluran cerna" e="🫃" size={52} />
         <Usus x={760} y={660} n={20} s={0.95} at={tSoal + 10} />
-        {[0, 1, 2, 3, 4].map((i) => <Emo key={i} e="🔥" x={470 + i * 140} y={560 + (i % 2) * 120} size={70} at={tSoal + 20 + i * 6} />)}
+        {[0, 1, 2, 3, 4].map((i) => <Api key={i} x={470 + i * 140} y={600 + (i % 2) * 120} s={0.32} n={3} at={tSoal + 20 + i * 6} />)}
       </Shot>
       <Shot from={tLu} to={E} type="whip">
         <Jalan />
         <Orang who="lu" g={g} x={760 + ((f - tLu) * 3) % 400} y={1060} h={540} eyes="sleepy" mouth="flat" armL={40} armR={-40} shake={3} />
-        <Orang who="jali" g={g} x={1400} y={1060} h={560} eyes="side" armR={100} holdR={<div style={{ fontSize: 80 }}>📒</div>} flip />
+        <Orang who="jali" g={g} x={1400} y={1060} h={560} eyes="side" armR={100} holdR={<svg width={140} height={110} viewBox="-70 -55 140 110" style={{ overflow: "visible" }}><g stroke="#1E1B2E" strokeWidth={5}><rect x={-60} y={-46} width={120} height={92} rx={8} fill="#FDE68A" /><rect x={-60} y={-46} width={18} height={92} fill="#B45309" /></g></svg>} flip />
         <Kartu at={W("hari", tLu, tLu + 40)} x={1400} y={140} w={620} head="CATETAN JALI" text="Hari 15: masih idup ✅" size={46} rot={2} />
       </Shot>
     </SceneWrap>
@@ -233,7 +245,7 @@ export const S08: React.FC<SP> = ({ seg, g }) => {
         <Jalan />
         <Orang who="lu" g={g} x={900} y={1060} h={520} eyes="closed" mouth="flat" sitting />
         <Mangkok x={900} y={860} s={0.8} lvl={4} steam={false} />
-        <Emo e="💤" x={1040} y={460 - ((f * 2) % 80)} size={110} />
+        <Ikon k="zzz" x={1040} y={460 - ((f * 2) % 80)} s={1.2} />
         <PN g={g} x={1700} y={1080} size={380} expr="ngakak" at={tLu} />
       </Shot>
     </SceneWrap>
@@ -318,7 +330,7 @@ export const S11: React.FC<SP> = ({ seg, g }) => {
       <Jalan />
       <Orang who="jali" g={g} x={960} y={1060} h={620} eyes="wide" armL={150} armR={150} shake={4} />
       <Bubble at={2} x={1200} y={200} w={560} text="ADA MALING?!" size={64} />
-      <Emo e="❗" x={720} y={300} size={150} at={0} rot={Math.sin(f / 3) * 10} />
+      <Ikon k="seru" x={720} y={300} s={1.2} at={0} rot={Math.sin(f / 3) * 10} />
     </SceneWrap>
   );
 };
@@ -341,7 +353,7 @@ export const S12: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#D9F99D" b="#365314" />
         <Kalender x={220} y={220} hari={53} at={tGat} />
         <Big text="GATEEEL 😫" at={tGat + 2} y={100} size={140} />
-        {Array.from({ length: 14 }, (_, i) => <Emo key={i} e={i % 3 ? "🦠" : "🍄"} x={560 + (i % 7) * 140} y={430 + Math.floor(i / 7) * 160 + Math.sin(f / 6 + i) * 10} size={80} at={tGat + 12 + i * 2} />)}
+        {Array.from({ length: 14 }, (_, i) => <Ikon key={i} k={i % 3 ? "bakteri" : "jamur"} x={560 + (i % 7) * 140} y={430 + Math.floor(i / 7) * 160 + Math.sin(f / 6 + i) * 10} s={0.9} at={tGat + 12 + i * 2} rot={Math.sin(f / 7 + i) * 12} />)}
         {f > tKalau ? <Kartu at={tKalau} x={960} y={760} w={1100} head="DERMATITIS IRITAN" text="merah, perih, gatel, sampe lecet" e="⚠️" size={48} color="#FEF9C3" /> : null}
         <Badge kind="fakta" at={tGat} src="DermNet / AAD" />
       </Shot>
@@ -391,8 +403,8 @@ export const S14: React.FC<SP> = ({ seg, g }) => (
     <Jalan />
     <Gerobak x={480} y={1010} s={0.85} />
     <Orang who="jali" g={g} x={1100} y={1060} h={600} eyes="wide" armL={140} armR={140} shake={3} />
-    <Emo e="🌶️" x={1450} y={500} size={140} at={6} />
-    <Emo e="❓" x={1580} y={380} size={110} at={12} />
+    <Ikon k="cabai" x={1450} y={500} s={1} at={6} rot={-20} />
+    <Ikon k="tanya" x={1590} y={380} s={1} at={12} />
   </SceneWrap>
 );
 
@@ -406,7 +418,7 @@ export const S15: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#DDD6FE" b="#3B0764" />
         <Kalender x={220} y={220} hari={85} at={2} />
         <Orang who="lu" g={g} x={960} y={1060} h={540} eyes="sleepy" mouth="sad" armL={5} armR={-5} shake={2} />
-        {["🚫🪑", "😮‍💨", "🤕"].map((e, i) => <Emo key={i} e={e} x={1400 + (i % 2) * 180} y={300 + i * 200} size={110} at={10 + i * 18} />)}
+        {(["kursi", "napas", "pusing"] as const).map((k, i) => <Ikon key={i} k={k} x={i === 2 ? 960 : 1400 + (i % 2) * 180} y={i === 2 ? 560 : 300 + i * 200} s={0.9} at={10 + i * 18} />)}
       </Shot>
       <Shot from={tBang} to={E} type="whip">
         <Jalan />
@@ -429,10 +441,10 @@ export const S16: React.FC<SP> = ({ seg, g }) => {
   return (
     <SceneWrap seg={seg} inType="zoom">
       <ClinicEnv>
-        <Orang who="dokter" g={g} x={1260} y={1060} h={580} eyes={f > tBau ? "side" : "open"} armR={80} holdR={<div style={{ fontSize: 80 }}>📋</div>} />
+        <Orang who="dokter" g={g} x={1260} y={1060} h={580} eyes={f > tBau ? "side" : "open"} armR={80} holdR={<svg width={120} height={150} viewBox="-60 -80 120 160" style={{ overflow: "visible" }}><g stroke="#1E1B2E" strokeWidth={5}><rect x={-52} y={-66} width={104} height={132} rx={8} fill="#A16207" /><rect x={-40} y={-46} width={80} height={102} fill="#fff" /></g></svg>} />
         <Orang who="lu" g={g} x={640} y={1060} h={520} eyes={f > tMas ? "closed" : "side"} mouth="flat" />
         {f < tTerus ? <Kartu at={6} x={1500} y={110} w={560} head="HASIL CEK" text="Tensi ⬆️ Serat ⬇️ Vitamin ⬇️" size={42} /> : null}
-        {f > tBau ? <Emo e="👃" x={1100} y={520} size={110} at={tBau} /> : null}
+        {f > tBau ? <Ikon k="endus" x={1000} y={520} s={1} at={tBau} /> : null}
         {f > tMas ? <Big text="JANGAN BILANG SEBLAK..." at={tMas} y={110} size={110} color="#FDE68A" /> : null}
       </ClinicEnv>
     </SceneWrap>
@@ -445,7 +457,7 @@ export const S17: React.FC<SP> = ({ seg, g }) => (
     <Jalan />
     <Orang who="lu" g={g} x={760} y={1060} h={540} eyes="open" mouth="flat" armR={90} />
     <Orang who="jali" g={g} x={1260} y={1060} h={560} eyes="open" flip />
-    <Emo e="😤" x={760} y={380} size={120} at={4} />
+    <Ikon k="kesel" x={760} y={420} s={1} at={4} />
   </SceneWrap>
 );
 

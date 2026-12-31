@@ -6,6 +6,7 @@ import { Mascot, Expr, Act } from "../ep04/Mascot";
 import { Person, JALI, LU, PERAWAT, PersonStyle, Eyes, Mouth } from "../ep04/People";
 import { ENGKONG } from "../s25/Kebun";
 import timeline from "./timeline.json";
+import { Shadow, Caustics, Refract, Reflect, Fog, Noise } from "./fx";
 
 export const TLS = timeline as unknown as { fps: number; total: number; frames: number; segments: (Seg & { who?: string; label?: string; sub?: string; color?: string })[]; mouth: number[]; mouthJ: number[]; mouthK: number[]; mouthD: number[] };
 export type SP = { seg: Seg; g: number };
@@ -24,7 +25,14 @@ export const useW = (seg: Seg) => (t: string, after = 0, fb?: number) => {
 export const PN: React.FC<{ g: number; expr?: Expr | ((f: number) => Expr); at?: number; x?: number; y?: number; size?: number; flip?: boolean; acts?: [Act, number][]; talk?: boolean }> = ({ g, expr = "normal", at = 0, x = 1730, y = 1090, size = 380, flip, acts, talk = true }) => {
   const f = useCurrentFrame();
   const e = typeof expr === "function" ? expr(f) : expr;
-  return <Mascot gStart={g} x={x} y={y} size={size} expr={e} enterAt={at} flip={flip} acts={acts} mouthArr={TLS.mouth} talk={talk} />;
+  return (
+    <>
+      {f >= at ? <Shadow x={x} y={Math.min(1075, y - size * 0.02)} w={size * 0.75} /> : null}
+      <AbsoluteFill style={{ filter: "url(#fx-sss) drop-shadow(8px 14px 12px rgba(25,12,4,0.3))" }}>
+        <Mascot gStart={g} x={x} y={y} size={size} expr={e} enterAt={at} flip={flip} acts={acts} mouthArr={TLS.mouth} talk={talk} />
+      </AbsoluteFill>
+    </>
+  );
 };
 
 const DOKTER: PersonStyle = { ...PERAWAT, hair: "short", hairColor: "#1F1F1F", shirt: "#FFFFFF", shirtShade: "#DDE6EA", glasses: true, collar: "#7DD3FC" };
@@ -41,9 +49,12 @@ export const Orang: React.FC<{ who: keyof typeof STY; g: number; x: number; y: n
   const sx = shake ? Math.sin(f * 2.3) * shake : 0;
   const s = pop(f, at, 10);
   return (
-    <div style={{ position: "absolute", inset: 0, translate: `${sx}px ${bob}px`, scale: String(s), transformOrigin: `${x}px ${y}px` }}>
+    <>
+    {!sitting ? <Shadow x={x} y={y} w={h * 0.5} /> : null}
+    <div style={{ position: "absolute", inset: 0, translate: `${sx}px ${bob}px`, scale: String(s), transformOrigin: `${x}px ${y}px`, filter: "url(#fx-sss) drop-shadow(8px 14px 12px rgba(25,12,4,0.28))" }}>
       <Person p={STY[who]} x={x} y={y} h={h} eyes={eyes} mouth={m > 0 ? "open" : mouth} talking={m > 0} armL={armL + Math.sin(f / 6) * 5} armR={armR + (m ? Math.sin(f / 4) * 12 : 0)} holdR={holdR} holdL={holdL} flip={flip} sitting={sitting} belly={belly} blush={blush} />
     </div>
+    </>
   );
 };
 
@@ -56,10 +67,11 @@ export const Mangkok: React.FC<{ x: number; y: number; s?: number; lvl?: number;
   const k = pop(f, at, 10);
   return (
     <div style={{ position: "absolute", left: x - 180 * s, top: y - 170 * s, width: 360 * s, height: 260 * s, scale: String(k) }}>
-      {steam ? [0, 1, 2].map((i) => (
+      <Shadow x={180 * s} y={258 * s} w={380 * s} />
+      {steam ? <div style={{ position: "absolute", inset: 0, filter: "url(#fx-heat)" }}>{[0, 1, 2].map((i) => (
         <div key={i} style={{ position: "absolute", left: (90 + i * 80) * s, top: (-10 - ((f * 1.4 + i * 30) % 90)) * s, width: 30 * s, height: 70 * s, borderRadius: 30, background: "rgba(255,255,255,0.55)", filter: `blur(${8 * s}px)`, opacity: 1 - ((f * 1.4 + i * 30) % 90) / 90 }} />
-      )) : null}
-      <svg viewBox="0 0 360 260" width={360 * s} height={260 * s} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+      ))}</div> : null}
+      <svg viewBox="0 0 360 260" width={360 * s} height={260 * s} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", filter: "url(#fx-gloss)" }}>
         <ellipse cx={180} cy={90} rx={170} ry={44} fill={sehat ? "#F59E0B" : "#C2410C"} stroke={C.ink} strokeWidth={8} />
         <ellipse cx={180} cy={88} rx={150} ry={34} fill={sehat ? "#FBBF24" : "#DC2626"} />
         {/* isi */}
@@ -82,7 +94,8 @@ export const Gerobak: React.FC<{ x: number; y: number; s?: number; tumpuk?: numb
   const f = useCurrentFrame();
   return (
     <div style={{ position: "absolute", left: x - 300 * s, top: y - 520 * s, width: 600 * s, height: 560 * s }}>
-      <svg viewBox="0 0 600 560" width={600 * s} height={560 * s} style={{ overflow: "visible" }}>
+      <Shadow x={300 * s} y={548 * s} w={640 * s} o={0.45} />
+      <svg viewBox="0 0 600 560" width={600 * s} height={560 * s} style={{ overflow: "visible", filter: "url(#fx-rough)" }}>
         <rect x={20} y={40} width={560} height={90} rx={14} fill="#DC2626" stroke={C.ink} strokeWidth={8} />
         <text x={300} y={110} textAnchor="middle" fontFamily={DISPLAY} fontSize={66} fill="#FFF7ED" stroke={C.ink} strokeWidth={3}>SEBLAK BANG JALI</text>
         <rect x={50} y={130} width={14} height={180} fill="#78350F" /><rect x={536} y={130} width={14} height={180} fill="#78350F" />
@@ -111,8 +124,10 @@ export const WC: React.FC<{ kuah?: boolean; keranOn?: number; dark?: number; chi
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ background: "#CFE9EE" }} />
-      <svg width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>
+      <svg width={1920} height={1080} style={{ position: "absolute", inset: 0, filter: "url(#fx-normal)" }}>
         {Array.from({ length: 13 }, (_, i) => Array.from({ length: 8 }, (_, j) => <rect key={`${i}-${j}`} x={i * 150} y={j * 150 - 60} width={146} height={146} fill={(i + j) % 2 ? "#E0F2F1" : "#B2DFDB"} />))}
+      </svg>
+      <svg width={1920} height={1080} style={{ position: "absolute", inset: 0, filter: "url(#fx-gloss)" }}>
         <rect x={0} y={880} width={1920} height={200} fill="#64748B" />
         {Array.from({ length: 16 }, (_, i) => <rect key={i} x={i * 122} y={880} width={118} height={200} fill={i % 2 ? "#6B7A8F" : "#5B6B80"} />)}
         {/* bak */}
@@ -125,15 +140,24 @@ export const WC: React.FC<{ kuah?: boolean; keranOn?: number; dark?: number; chi
           <rect x={-46} y={14} width={92} height={22} rx={8} fill="#EF4444" stroke={C.ink} strokeWidth={5} transform={`rotate(${on ? 90 : 0} 0 25)`} />
         </g>
       </svg>
+      <Refract x={1200} y={600} w={520} h={270} tint={kuah ? "rgba(127,29,29,0.55)" : "rgba(14,165,233,0.35)"}>
+        <svg width={1920} height={1080}>{Array.from({ length: 13 }, (_, i) => Array.from({ length: 8 }, (_, j) => <rect key={`${i}-${j}`} x={i * 150} y={j * 150 - 60} width={146} height={146} fill={(i + j) % 2 ? "#E0F2F1" : "#B2DFDB"} />))}</svg>
+      </Refract>
+      <Caustics x={1200} y={600} w={520} h={270} opacity={kuah ? 0.25 : 0.6} r={10} />
+      <Caustics x={1100} y={880} w={760} h={200} opacity={0.35} />
+      <Noise id="wcfloor" freq={0.9} opacity={0.12} style={{ top: 880, height: 200 }} />
       {on ? <div style={{ position: "absolute", left: 1556, top: 462, width: 26 + Math.sin(f) * 3, height: 300, background: "linear-gradient(180deg,#BAE6FD,#38BDF8)", borderRadius: 12, opacity: 0.9 }} /> : null}
       {/* ember kuah */}
-      <svg viewBox="0 0 300 330" width={300} height={330} style={{ position: "absolute", left: 300, top: 640, overflow: "visible" }}>
+      <Shadow x={450} y={962} w={320} o={0.45} />
+      <svg viewBox="0 0 300 330" width={300} height={330} style={{ position: "absolute", left: 300, top: 640, overflow: "visible", filter: "url(#fx-gloss)" }}>
         <path d="M 40 60 Q 150 -40 260 60" fill="none" stroke="#888" strokeWidth={10} />
         <path d="M 20 60 L 280 60 L 250 320 L 50 320 Z" fill="#2E86DE" stroke={C.ink} strokeWidth={8} />
         <ellipse cx={150} cy={62} rx={128} ry={18} fill={kuah ? "#DC2626" : "#7DD3FC"} stroke={C.ink} strokeWidth={6} />
         {kuah ? [0, 1, 2, 3].map((i) => <circle key={i} cx={90 + i * 40} cy={60 + (i % 2) * 6} r={8} fill="#FBBF24" opacity={0.8} />) : null}
       </svg>
       {kuah ? [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: 380 + i * 60, top: 600 - ((f * 1.5 + i * 25) % 80), width: 26, height: 60, borderRadius: 26, background: "rgba(255,120,120,0.45)", filter: "blur(8px)" }} />) : null}
+      {kuah ? <Fog color="255,140,120" n={4} y={480} beams={false} o={0.7} seed="wcfog" /> : <Fog color="225,245,255" n={3} y={500} beams={false} o={0.5} seed="wcfog2" />}
+      {children ? <Reflect floor={885} o={0.28}>{children}</Reflect> : null}
       {children}
       {dark ? <AbsoluteFill style={{ background: `rgba(0,0,0,${dark})` }} /> : null}
     </AbsoluteFill>
@@ -156,6 +180,7 @@ export const Api: React.FC<{ x: number; y: number; s?: number; at?: number; n?: 
   const k = interpolate(f - at, [0, 8], [0, 1], clamp);
   return (
     <div style={{ position: "absolute", left: x, top: y, scale: String(k * s), transformOrigin: "50% 100%" }}>
+      <div style={{ position: "absolute", left: -n * 45 - 80, top: -300, width: n * 90 + 160, height: 340, borderRadius: "50%", background: "radial-gradient(ellipse at 50% 80%, rgba(255,180,60,0.75), rgba(255,90,20,0.25) 45%, rgba(255,60,0,0) 70%)", filter: "blur(24px)", mixBlendMode: "screen" }} />
       {Array.from({ length: n }, (_, i) => {
         const h = 150 + Math.sin(f / 3 + i * 2) * 40 + random(`a${i}`) * 60;
         return <div key={i} style={{ position: "absolute", left: (i - n / 2) * 60 - 40, top: -h, width: 90, height: h, borderRadius: "50% 50% 40% 40% / 70% 70% 30% 30%", background: "radial-gradient(circle at 50% 80%, #FEF08A, #F97316 55%, #DC2626)", border: `5px solid ${C.ink}`, rotate: `${Math.sin(f / 4 + i) * 8}deg` }} />;
@@ -254,5 +279,41 @@ export const Garam: React.FC<{ x: number; y: number; n: number; at?: number }> =
         </div>
       ))}
     </div>
+  );
+};
+
+/* ============ IKON GAMBAR (pengganti emoji) ============ */
+export type IkonK = "sumpit" | "keringat" | "uang" | "salaman" | "zzz" | "seru" | "tanya" | "cabai" | "bakteri" | "jamur" | "kesel" | "endus" | "buku" | "papan" | "pusing" | "kursi" | "napas";
+const INK = "#1E1B2E";
+export const Ikon: React.FC<{ k: IkonK; x: number; y: number; s?: number; at?: number; rot?: number; col?: string }> = ({ k, x, y, s = 1, at = 0, rot = 0, col }) => {
+  const f = useCurrentFrame();
+  if (f < at) return null;
+  const sc = pop(f, at, 9) * s;
+  const W8 = { stroke: INK, strokeWidth: 7, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+  const body = (() => {
+    switch (k) {
+      case "sumpit": return <g {...W8}><rect x={-60} y={-8} width={150} height={14} rx={7} fill="#D6A15A" transform="rotate(-18)" /><rect x={-60} y={14} width={150} height={14} rx={7} fill="#C08440" transform="rotate(-8)" /><path d="M 60 -40 q 30 10 20 40" fill="none" stroke="#FDE68A" strokeWidth={14} /></g>;
+      case "keringat": return <path d="M 0 -50 C 28 -10 34 10 34 22 A 34 34 0 1 1 -34 22 C -34 10 -28 -10 0 -50 Z" fill="#7DD3FC" {...W8} />;
+      case "uang": return <g {...W8}>{[0, 1, 2].map((i) => <g key={i} transform={`rotate(${-14 + i * 14}) translate(${i * 10} ${-i * 6})`}><rect x={-80} y={-40} width={160} height={80} rx={10} fill={i === 2 ? "#4ADE80" : "#22C55E"} /><circle cx={0} cy={0} r={22} fill="#BBF7D0" /></g>)}<text x={0} y={12} textAnchor="middle" fontFamily={DISPLAY} fontSize={34} fill={INK} stroke="none" transform="rotate(14) translate(20 -12)">Rp</text></g>;
+      case "salaman": return <g {...W8}><path d="M -120 10 L -40 -20 L 20 -10 L 60 20 L 20 40 L -60 40 Z" fill="#E7B48A" /><path d="M 120 10 L 40 -20 L -10 0 L 10 20 L 60 40 L 100 40 Z" fill="#B97A4E" /><rect x={-170} y={-10} width={60} height={60} rx={10} fill="#3D7DD8" /><rect x={110} y={-10} width={60} height={60} rx={10} fill="#F2F2F2" /></g>;
+      case "zzz": return <g fontFamily={DISPLAY} fill="#E0E7FF" stroke={INK} strokeWidth={4} style={{ paintOrder: "stroke" }}><text x={-40} y={40} fontSize={70}>Z</text><text x={10} y={-10} fontSize={54}>Z</text><text x={46} y={-50} fontSize={40}>Z</text></g>;
+      case "seru": return <g {...W8}><path d="M -18 -80 L 18 -80 L 10 30 L -10 30 Z" fill={col ?? "#EF4444"} /><circle cx={0} cy={62} r={18} fill={col ?? "#EF4444"} /></g>;
+      case "tanya": return <g {...W8}><path d="M -40 -40 Q -40 -90 0 -90 Q 44 -90 44 -48 Q 44 -16 12 -2 L 12 26" fill="none" stroke={INK} strokeWidth={34} /><path d="M -40 -40 Q -40 -90 0 -90 Q 44 -90 44 -48 Q 44 -16 12 -2 L 12 26" fill="none" stroke={col ?? "#FACC15"} strokeWidth={20} /><circle cx={12} cy={62} r={18} fill={col ?? "#FACC15"} /></g>;
+      case "cabai": return <g {...W8}><path d="M -70 -30 C -20 -50 60 -30 80 40 C 90 70 60 70 50 50 C 30 10 -20 -10 -70 -10 Z" fill="#DC2626" /><path d="M -70 -20 q -20 -10 -24 -36" fill="none" stroke="#16A34A" strokeWidth={14} /><path d="M -40 -30 q 30 -8 60 4" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth={6} /></g>;
+      case "bakteri": return <g {...W8}><rect x={-46} y={-22} width={92} height={44} rx={22} fill="#84CC16" />{[-30, -10, 10, 30].map((xx) => <path key={xx} d={`M ${xx} -22 q 4 -16 ${xx > 0 ? 10 : -10} -22`} fill="none" strokeWidth={4} />)}<circle cx={-14} cy={-2} r={5} fill={INK} /><circle cx={12} cy={-2} r={5} fill={INK} /><path d="M -8 10 q 6 6 12 0" fill="none" strokeWidth={4} /></g>;
+      case "jamur": return <g {...W8}><path d="M -50 0 Q -50 -50 0 -50 Q 50 -50 50 0 Z" fill="#F472B6" /><rect x={-16} y={0} width={32} height={40} rx={8} fill="#FDF2F8" /><circle cx={-20} cy={-26} r={8} fill="#FDF2F8" strokeWidth={3} /><circle cx={16} cy={-34} r={6} fill="#FDF2F8" strokeWidth={3} /></g>;
+      case "kesel": return <g {...W8}>{[-1, 1].map((d) => <path key={d} d={`M ${d * 30} 20 q ${d * 30} -30 ${d * 10} -60 q ${d * -18} -24 ${d * 14} -46`} fill="none" stroke="#F1F5F9" strokeWidth={22} />)}</g>;
+      case "endus": return <g fill="none" {...W8} stroke="#A3E635" strokeWidth={10}>{[0, 1, 2].map((i) => <path key={i} d={`M ${-60 + i * 4} ${-30 + i * 30} q 40 ${-20 + ((f / 3 + i) % 2) * 10} 80 0 t 60 0`} opacity={0.9 - i * 0.2} />)}</g>;
+      case "buku": return <g {...W8}><rect x={-60} y={-46} width={120} height={92} rx={8} fill="#FDE68A" /><line x1={-40} y1={-20} x2={40} y2={-20} strokeWidth={4} /><line x1={-40} y1={0} x2={40} y2={0} strokeWidth={4} /><line x1={-40} y1={20} x2={20} y2={20} strokeWidth={4} /><rect x={-60} y={-46} width={18} height={92} fill="#B45309" /></g>;
+      case "papan": return <g {...W8}><rect x={-52} y={-66} width={104} height={132} rx={8} fill="#A16207" /><rect x={-40} y={-46} width={80} height={102} fill="#fff" strokeWidth={4} /><rect x={-20} y={-76} width={40} height={22} rx={6} fill="#9CA3AF" />{[-24, -4, 16, 36].map((yy) => <line key={yy} x1={-28} y1={yy} x2={28} y2={yy} strokeWidth={4} />)}</g>;
+      case "pusing": return <g>{[0, 1, 2].map((i) => { const a = f / 8 + (i * Math.PI * 2) / 3; return <path key={i} transform={`translate(${Math.cos(a) * 70} ${Math.sin(a) * 22})`} d="M 0 -22 L 6 -6 L 22 -6 L 9 4 L 14 20 L 0 10 L -14 20 L -9 4 L -22 -6 L -6 -6 Z" fill="#FACC15" stroke={INK} strokeWidth={4} />; })}</g>;
+      case "kursi": return <g {...W8}><rect x={-40} y={-60} width={14} height={120} fill="#B45309" /><rect x={-40} y={0} width={80} height={14} fill="#B45309" /><rect x={26} y={0} width={14} height={60} fill="#B45309" /><line x1={-70} y1={-70} x2={70} y2={70} stroke="#EF4444" strokeWidth={16} /><circle cx={0} cy={0} r={90} fill="none" stroke="#EF4444" strokeWidth={14} /></g>;
+      case "napas": return <g fill="#F1F5F9" {...W8} strokeWidth={5}>{[0, 1, 2].map((i) => <circle key={i} cx={i * 40} cy={-i * 6} r={22 - i * 4 + ((f / 4) % 3)} />)}</g>;
+    }
+  })();
+  return (
+    <svg width={400} height={400} viewBox="-200 -200 400 400" style={{ position: "absolute", left: x - 200, top: y - 200, overflow: "visible", scale: String(sc), rotate: `${rot}deg`, filter: "drop-shadow(4px 8px 6px rgba(0,0,0,0.3))" }}>
+      {body}
+    </svg>
   );
 };
