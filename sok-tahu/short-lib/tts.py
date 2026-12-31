@@ -8,7 +8,7 @@ for s in d:
     sid=s["id"]; os.makedirs(ROOT+"/audio",exist_ok=True); out=f"{ROOT}/audio/{sid}"
     if only and sid not in only: continue
     if os.path.exists(out+".mp3") and not only: continue
-    body={"contents":[{"parts":[{"text":(s["style"]+": "+s["text"]) if s.get("style") else s["text"]}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":s.get("voice","Fenrir")}}}}}
+    body={"contents":[{"parts":[{"text":s["text"]}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":s.get("voice","Fenrir")}}}}}
     pcm=None
     for attempt in range(8):
         live=[m for m in models if m not in dead]
