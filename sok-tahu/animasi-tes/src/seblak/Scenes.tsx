@@ -1,13 +1,16 @@
 import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { useCurrentFrame } from "../ep04/frame";
-import { Bokeh, SceneWrap, Neon, Stamp, Vignette, segFrames, C, DISPLAY, FONT, pop, appear, clamp } from "../ep04/lib";
+import { Bokeh, SceneWrap, Neon, Stamp as Stamp0, Vignette, segFrames, C, DISPLAY, FONT, pop, appear, clamp } from "../ep04/lib";
 import { Shot, Bubble, Burst } from "../ep04/kit";
-import { Big } from "../ep04/World";
+import { Big as Big0 } from "../ep04/World";
 import { Warp } from "../prikitiw/kitp";
-import { Badge, Kartu, Count } from "../btsindo/kitb";
+import { Badge as Badge0, Kartu as Kartu0, Count as Count0 } from "../btsindo/kitb";
+import { pinned, Pin } from "./cam";
 import { Fog, Noise, Reflect } from "./fx";
-import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon, Bg, Prop, A, SetBg as Grad } from "./kits";
+import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Sensor, Usus, Garam, TLS, Kalender as Kalender0, Ikon, Bg, Prop, A, SetBg as Grad } from "./kits";
+
+const Kartu = pinned(Kartu0), Badge = pinned(Badge0), Count = pinned(Count0), Big = pinned(Big0), Stamp = pinned(Stamp0), Kalender = pinned(Kalender0);
 
 /** latar jalan 2,5D: plane latar soft-focus + pan pelan, kabut & berkas cahaya, grain */
 const Jalan: React.FC<{ night?: boolean; warung?: boolean }> = ({ night, warung }) => (
@@ -81,7 +84,7 @@ export const S01: React.FC<SP> = ({ seg, g }) => {
       <Shot from={tDan} to={tIni} type="whip">
         <WC />
         <Kalender x={260} y={230} hari={50} at={tDan + 2} />
-        <Gayung x={760} y={470} s={1.6} rot={-20 + Math.sin(f / 5) * 6} />
+        <Gayung x={900} y={500} s={1.5} rot={-20 + Math.sin(f / 5) * 6} />
         <Big text="DIPAKE CEBOK?!" at={tCebok} y={150} size={150} color="#FCA5A5" />
         <Badge kind="khayalan" at={tDan} />
         <PN g={g} x={1700} y={1080} size={420} expr={f > tCebok ? "kaget" : "curiga"} at={tDan} acts={[["shake", tCebok]]} />
@@ -105,7 +108,7 @@ export const S02: React.FC<SP> = ({ seg, g }) => {
       <Jalan warung />
       <Gerobak tumpuk={f > tKer ? 18 : f > tMas ? 6 : 0} />
       <Orang who="jali" g={g} x={520} y={1060} h={560} eyes={f > tMas ? "wide" : "happy"} armR={f > tKer ? 150 : -15} />
-      {f > tKer ? <Count at={tKer} to={300} dur={20} x={480} y={170} size={130} suffix=" BUNGKUS" label="kerupuk salah order 😱" /> : <Kartu at={6} x={440} y={110} w={720} head="GANTI USAHA" text="Gorengan ➜ SEBLAK" e="🔁" />}
+      {f > tKer ? <Count at={tKer} to={300} dur={20} x={480} y={330} size={120} suffix=" BUNGKUS" label="kerupuk salah order 😱" /> : <Kartu at={6} x={440} y={110} w={720} head="GANTI USAHA" text="Gorengan ➜ SEBLAK" e="🔁" />}
       <Badge kind="khayalan" at={2} />
       <PN g={g} x={1730} y={1090} size={330} expr={f > tKer ? "ngakak" : "penasaran"} at={0} />
     </SceneWrap>
@@ -152,7 +155,7 @@ export const S05: React.FC<SP> = ({ seg, g }) => {
         <Jalan />
         <Kalender x={220} y={220} hari={3} at={2} />
         <Orang who="lu" g={g} x={900} y={1060} h={560} eyes="happy" mouth="grin" armR={120} holdR={<image href={A("sumpit.png")} x={-75} y={-70} width={150} height={141} transform="rotate(-20)" />} shake={2} />
-        <Mangkok x={1200} y={900} s={0.9} lvl={5} />
+        <Mangkok x={1200} y={750} s={0.85} lvl={5} />
         {[0, 1, 2].map((i) => <Ikon key={i} k="keringat" x={780 + i * 90} y={420 - ((f * 2 + i * 20) % 60)} s={0.45} />)}
         <PN g={g} x={1740} y={1090} size={330} expr="songong" at={0} />
       </Shot>
@@ -160,7 +163,7 @@ export const S05: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#FB7185" b="#881337" />
         <Badge kind="fakta" at={tIni} src="Caterina dkk., Nature (1997)" />
         <Big text="PEDES = SINYAL SAKIT" at={tIni + 4} y={90} size={110} />
-        <Sensor x={760} y={600} at={Math.min(tZat, tIni + 10)} s={1.2} />
+        <Pin><Sensor x={760} y={540} at={Math.min(tZat, tIni + 10)} s={1.05} /></Pin>
         <Api x={1360} y={760} s={0.9} at={W("kebakaran,", tZat, tOtak - 10)} />
       </Shot>
       <Shot from={tOtak} to={E} type="flash">
@@ -310,19 +313,19 @@ export const S10: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#FECDD3" b="#881337" />
         <Badge kind="fakta" at={tSensor} src="Caterina dkk. (1997); Weinberg, NEJM (1981)" />
         <Kartu at={tSensor + 2} x={720} y={100} w={1000} text="TRPV1 juga ada di KULIT & SELAPUT LENDIR" e="🧑‍🔬" size={50} />
-        <Sensor x={720} y={640} at={tSensor + 10} s={1.1} label="SENSORNYE RAPET BANGET" />
+        <Pin><Sensor x={720} y={620} at={tSensor + 10} s={0.95} label="SENSORNYE RAPET BANGET" /></Pin>
         <PN g={g} x={1660} y={1060} size={440} expr="kaget" at={tSensor} acts={[["shake", tRef]]} />
       </Shot>
       <Shot from={tSoal} to={E} type="flash">
         <Grad a="#FEF3C7" b="#92400E" />
         <Badge kind="fakta" at={tSoal} />
-        <div style={{ position: "absolute", left: 120, top: 120, width: 760, scale: String(pop(f, tSoal + 2, 10)), background: "#fff", border: `8px solid ${C.ink}`, borderRadius: 30, padding: 30, boxShadow: `0 12px 0 ${C.ink}` }}>
+        <Pin><div style={{ position: "absolute", left: 150, top: 140, width: 760, scale: String(pop(f, tSoal + 2, 10)), background: "#fff", border: `8px solid ${C.ink}`, borderRadius: 30, padding: 30, boxShadow: `0 12px 0 ${C.ink}` }}>
           <div style={{ fontFamily: DISPLAY, fontSize: 64, color: C.ink }}>CAPSAICIN LARUT DI...</div>
           <div style={{ display: "flex", gap: 40, marginTop: 20 }}>
             <div style={{ fontFamily: DISPLAY, fontSize: 80, color: "#16A34A" }}>✅ LEMAK 🛢️</div>
             <div style={{ fontFamily: DISPLAY, fontSize: 80, color: "#DC2626", textDecoration: "line-through" }}>AIR 💧</div>
           </div>
-        </div>
+        </div></Pin>
         <Kartu at={W("makin", tSoal, tSoal + 60)} x={760} y={640} w={900} text="Makin disiram kuah = makin RATA pedesnye 🔥" size={50} color="#FEE2E2" />
         <PN g={g} x={1660} y={1060} size={440} expr="nangis" at={tSoal} />
       </Shot>
@@ -361,8 +364,8 @@ export const S12: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#D9F99D" b="#365314" />
         <Kalender x={220} y={220} hari={53} at={tGat} />
         <Big text="GATEEEL 😫" at={tGat + 2} y={100} size={140} />
-        {Array.from({ length: 14 }, (_, i) => <Ikon key={i} k={i % 3 ? "bakteri" : "jamur"} x={560 + (i % 7) * 140} y={430 + Math.floor(i / 7) * 160 + Math.sin(f / 6 + i) * 10} s={0.9} at={tGat + 12 + i * 2} rot={Math.sin(f / 7 + i) * 12} />)}
-        {f > tKalau ? <Kartu at={tKalau} x={960} y={760} w={1100} head="DERMATITIS IRITAN" text="merah, perih, gatel, sampe lecet" e="⚠️" size={48} color="#FEF9C3" /> : null}
+        <Pin>{Array.from({ length: 14 }, (_, i) => <Ikon key={i} k={i % 3 ? "bakteri" : "jamur"} x={560 + (i % 7) * 140} y={380 + Math.floor(i / 7) * 120 + Math.sin(f / 6 + i) * 10} s={0.9} at={tGat + 12 + i * 2} rot={Math.sin(f / 7 + i) * 12} />)}</Pin>
+        {f > tKalau ? <Kartu at={tKalau} x={960} y={610} w={1100} head="DERMATITIS IRITAN" text="merah, perih, gatel, sampe lecet" e="⚠️" size={48} color="#FEF9C3" /> : null}
         <Badge kind="fakta" at={tGat} src="DermNet / AAD" />
       </Shot>
       <Shot from={tKuc} to={E} type="whip">
@@ -386,7 +389,7 @@ export const S13: React.FC<SP> = ({ seg, g }) => {
         <Kalender x={220} y={220} hari={70} at={2} />
         <Badge kind="fakta" at={4} src="Permenkes 30/2013 jo. 63/2015" />
         <Kartu at={W("kemenkes", 0, 20)} x={960} y={150} w={1000} head="ANJURAN" text="Garam maks ± 1 sendok teh sehari 🥄" size={52} />
-        <Garam x={460} y={560} n={Math.min(8, 1 + Math.floor((f - 30) / 8))} at={W("tiga", 0, 50)} />
+        <Pin><Garam x={460} y={420} n={Math.min(8, 1 + Math.floor((f - 30) / 8))} at={W("tiga", 0, 50)} /></Pin>
       </Shot>
       <Shot from={tBadan} to={tIni} type="whip">
         <Jalan />
@@ -397,8 +400,8 @@ export const S13: React.FC<SP> = ({ seg, g }) => {
         <Grad a="#FCA5A5" b="#7F1D1D" />
         <Badge kind="fakta" at={tIni} src="Anand & Bley, Br J Anaesth (2011)" />
         <Kartu at={tIni + 2} x={720} y={100} w={1000} text="Sensor capek = kurang peka 🔕" e="😶" size={56} />
-        <Stamp text="TAPI BUKAN BERARTI AMAN" at={W("tapi", tIni, tIni + 70)} x={720} y={560} color={C.red} rot={-5} />
-        {f > tLu ? <Mangkok x={760} y={900} s={0.9} lvl={10} at={tLu} /> : null}
+        <Stamp text="TAPI BUKAN BERARTI AMAN" at={W("tapi", tIni, tIni + 70)} x={720} y={440} color={C.red} rot={-5} />
+        {f > tLu ? <Mangkok x={760} y={730} s={0.7} lvl={10} at={tLu} /> : null}
         <PN g={g} x={1660} y={1060} size={440} expr={f > tLu ? "songong" : "mikir"} at={tIni} />
       </Shot>
     </SceneWrap>
@@ -542,7 +545,7 @@ const W = useW(seg); const E = segFrames(seg);
     <SceneWrap seg={seg} inType="zoom">
       <Shot from={0} to={tMalem} type="cut">
         <Burst a="#15803D" b="#4ADE80" />
-        <Kalender x={260} y={240} hari={100} at={2} />
+        <Kalender x={260} y={280} hari={100} at={2} />
         <Count at={6} to={5000000} dur={24} prefix="Rp" x={1060} y={380} size={170} label="MENANG! 🏆" />
         <Orang who="lu" g={g} x={1060} y={1080} h={420} eyes="happy" mouth="grin" armL={160} armR={160} />
       </Shot>

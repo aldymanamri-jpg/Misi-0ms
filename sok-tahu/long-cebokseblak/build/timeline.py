@@ -61,6 +61,7 @@ _,lvall=mouth_of(voice)
 speaking=(lvall>0.12).astype(np.float32)
 # ---- rencana shot kamera (variasi framing per kalimat) ----
 import zlib
+FACT={"s01","s05","s07","s08","s10","s12","s13","s15","s20","s21"}  # adegan padat teks/diagram: kamera kalem
 PRESETS=["ML","MR","CU","DU","TR","PU","LO"]
 def plan_shots(seg):
     W=seg["words"]; end=seg["dur"]; cuts=[0.0]
@@ -85,7 +86,7 @@ def plan_shots(seg):
             nxt_t=out[k+1] if k+1<len(out) else end
             opts=[x for x in PRESETS if x!=last and not (x=="CU" and nxt_t-t>3.2)]
             pr=opts[(h//7+k*5)%len(opts)]
-        shots.append({"s":round(t,3),"p":pr,"tr":"whip" if k>0 and (h+k)%3==0 else "cut"}); last=pr
+        shots.append({"s":round(t,3),"p":pr,"tr":"whip" if k>0 and (h+k)%3==0 else "cut","c":1 if seg["id"] in FACT else 0}); last=pr
     return shots
 for sg in segments:
     if sg.get("words"): sg["shots"]=plan_shots(sg)

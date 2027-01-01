@@ -5,6 +5,7 @@ import { Captions, Grain, Vignette, Seg } from "../ep04/lib";
 import { TLS, SP } from "./kits";
 import * as S from "./Scenes";
 import { ToneDefs } from "./fx";
+import { CamCtx } from "./cam";
 import { interpolate, Easing } from "remotion";
 import { useCurrentFrame } from "../ep04/frame";
 
@@ -30,6 +31,7 @@ const Cam: React.FC<{ s: Seg; children: React.ReactNode }> = ({ s, children }) =
   const a0 = Math.round(shots[k].s * 30), a1 = k + 1 < shots.length ? Math.round(shots[k + 1].s * 30) : dur;
   const p = Math.min(1, Math.max(0, (f - a0) / Math.max(1, a1 - a0)));
   const c = (PRE[shots[k].p] ?? PRE.W)(p);
+  if ((shots[k] as ShotP & { c?: number }).c) { c.z = 1 + (c.z - 1) * 0.45; c.tx *= 0.5; c.ty *= 0.5; c.r *= 0.6; }
   let z = c.z, tx = c.tx, blur = 0;
   // whip-pan masuk shot
   if (shots[k].tr === "whip" && k > 0) {
@@ -49,7 +51,9 @@ const Cam: React.FC<{ s: Seg; children: React.ReactNode }> = ({ s, children }) =
   const hx = Math.sin(f / 23) * 2.2 + Math.sin(f / 9.7) * 0.8, hy = Math.cos(f / 29) * 1.8;
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <AbsoluteFill style={{ transformOrigin: `${c.ox}% ${c.oy}%`, transform: `translate(${tx + hx}px, ${c.ty + hy}px) rotate(${c.r}deg) scale(${z})`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>{children}</AbsoluteFill>
+      <AbsoluteFill style={{ transformOrigin: `${c.ox}% ${c.oy}%`, transform: `translate(${tx + hx}px, ${c.ty + hy}px) rotate(${c.r}deg) scale(${z})`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined }}>
+        <CamCtx.Provider value={{ z, tx: tx + hx, ty: c.ty + hy, r: c.r, ox: c.ox, oy: c.oy }}>{children}</CamCtx.Provider>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
