@@ -296,3 +296,28 @@ export const Ikon: React.FC<{ k: IkonK; x: number; y: number; s?: number; at?: n
     </svg>
   );
 };
+
+/** Set latar buat adegan fakta: ruangan asli di-blur berat (depth-of-field) + tint warna bab + bokeh & sapuan cahaya.
+ *  Ganti gradasi polos biar tetap kerasa "di suatu tempat". */
+const SETS = ["bg-puskesmas", "bg-gang", "bg-wc", "bg-gerobak", "bg-gang-malam"];
+export const SetBg: React.FC<{ a: string; b: string }> = ({ a, b }) => {
+  const f = useCurrentFrame();
+  let h = 0; for (const ch of a + b) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const lum = parseInt(b.slice(1, 3), 16) + parseInt(b.slice(3, 5), 16) + parseInt(b.slice(5, 7), 16);
+  const n = lum < 120 ? "bg-gang-malam" : SETS[h % 4];
+  const sweep = ((f * 3) % 2600) - 700;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", background: b }}>
+      <AbsoluteFill style={{ scale: "1.12", translate: `${Math.sin(f / 80) * 18}px ${Math.cos(f / 110) * 6}px` }}>
+        <Img src={A(n + "-blur.jpg")} style={{ width: 1920, height: 1080 }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 38% 40%, ${a}cc, ${b}e6 78%)`, mixBlendMode: "multiply" }} />
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 38% 40%, ${a}66, transparent 60%)` }} />
+      {Array.from({ length: 14 }, (_, i) => {
+        const x = ((i * 397) % 1920) + Math.sin(f / 60 + i) * 30, y = ((i * 251) % 1000) + Math.cos(f / 70 + i) * 20, r = 40 + ((i * 53) % 90);
+        return <div key={i} style={{ position: "absolute", left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: "50%", background: `radial-gradient(circle, rgba(255,255,255,${0.16 + (i % 3) * 0.05}), transparent 70%)` }} />;
+      })}
+      <div style={{ position: "absolute", left: sweep, top: -200, width: 260, height: 1500, rotate: "18deg", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.10), transparent)" }} />
+    </AbsoluteFill>
+  );
+};

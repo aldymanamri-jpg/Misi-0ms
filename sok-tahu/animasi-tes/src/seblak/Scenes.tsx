@@ -5,9 +5,9 @@ import { Bokeh, SceneWrap, Neon, Stamp, Vignette, segFrames, C, DISPLAY, FONT, p
 import { Shot, Bubble, Burst } from "../ep04/kit";
 import { Big } from "../ep04/World";
 import { Warp } from "../prikitiw/kitp";
-import { Badge, Kartu, Count, Grad } from "../btsindo/kitb";
+import { Badge, Kartu, Count } from "../btsindo/kitb";
 import { Fog, Noise, Reflect } from "./fx";
-import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon, Bg, Prop, A } from "./kits";
+import { SP, useW, PN, Orang, Mangkok, Gerobak, WC, Gayung, Api, Kucing, Kalender, Sensor, Usus, Garam, TLS, Ikon, Bg, Prop, A, SetBg as Grad } from "./kits";
 
 /** latar jalan 2,5D: plane latar soft-focus + pan pelan, kabut & berkas cahaya, grain */
 const Jalan: React.FC<{ night?: boolean; warung?: boolean }> = ({ night, warung }) => (

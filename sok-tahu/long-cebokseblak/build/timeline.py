@@ -59,6 +59,36 @@ def mouth_of(x):
 mouth,lv=mouth_of(tracks["nar"][:N]); mouthJ,_=mouth_of(tracks["jali"][:N]); mouthK,_=mouth_of(tracks["engkong"][:N]); mouthD,_=mouth_of(tracks["dokter"][:N])
 _,lvall=mouth_of(voice)
 speaking=(lvall>0.12).astype(np.float32)
+# ---- rencana shot kamera (variasi framing per kalimat) ----
+import zlib
+PRESETS=["ML","MR","CU","DU","TR","PU","LO"]
+def plan_shots(seg):
+    W=seg["words"]; end=seg["dur"]; cuts=[0.0]
+    for i,w in enumerate(W[:-1]):
+        if re.search(r"[.!?:]$",w["t"]):
+            c=W[i+1]["s"]-0.08
+            if c-cuts[-1]>=2.0 and end-c>=1.6: cuts.append(round(c,3))
+    # shot kepanjangan (>4.8s): potong di koma
+    out=[cuts[0]]
+    for a,b in zip(cuts,cuts[1:]+[end]):
+        t=a
+        while b-t>4.8:
+            cand=[W[i+1]["s"]-0.06 for i,w in enumerate(W[:-1]) if w["t"].endswith(",") and t+1.8<=W[i+1]["s"]<=b-1.6]
+            nxt=min(cand,key=lambda x:abs(x-(t+3.2))) if cand else t+3.4
+            if b-nxt<1.6: break
+            out.append(round(nxt,3)); t=nxt
+        if b!=end: out.append(b)
+    h=zlib.crc32(seg["id"].encode()); shots=[]; last="W"
+    for k,t in enumerate(out):
+        if k==0: pr="W"
+        else:
+            nxt_t=out[k+1] if k+1<len(out) else end
+            opts=[x for x in PRESETS if x!=last and not (x=="CU" and nxt_t-t>3.2)]
+            pr=opts[(h//7+k*5)%len(opts)]
+        shots.append({"s":round(t,3),"p":pr,"tr":"whip" if k>0 and (h+k)%3==0 else "cut"}); last=pr
+    return shots
+for sg in segments:
+    if sg.get("words"): sg["shots"]=plan_shots(sg)
 # ---- SFX ----
 rng=np.random.default_rng(7)
 def fastlp(x,win):
@@ -115,26 +145,34 @@ for sid,w0,occ,name,off in CUES:
 for s in segments:
     if s["id"]=="card": put(s["start"],synth("whoosh")); put(s["start"]+0.5,synth("boom"),0.6)
     if s["id"]=="intro": put(0,synth("riser")); put(2.0,synth("boom")); put(2.0,synth("tada2"),0.6)
+for sg in segments:
+    for sh in sg.get("shots",[])[1:]:
+        if sh["tr"]=="whip": put(sg["start"]+sh["s"]-0.18,synth("whoosh"),0.7)
 fx=fx[:N]
 # ---- backsound per bab ----
 MOOD={"intro":"upbeat","s01":"upbeat","s02":"comedy","s03":"comedy","s04":"comedy","s05":"upbeat","s06":"comedy","s07":"comedy","s08":"tips",
  "s09":"twist","s10":"comedy","s11":"comedy","s12":"comedy","s13":"tips","s14":"comedy","s15":"sad","s16":"sad","s17":"twist","s18":"twist","s19":"comedy",
  "s20":"upbeat","s21":"upbeat","endscreen":"upbeat"}
 bgcache={}; music=np.zeros(N+SR,np.float32); runs=[]
+BG2=BG+"v2/"; VAR={"comedy":["comedy","comedy2"],"upbeat":["upbeat","upbeat2"]}
+SKIP={"comedy":8.0,"comedy2":7.62,"upbeat":8.42,"upbeat2":8.14,"tips":11.16,"twist":9.6,"sad":0.0}  # lewati intro 4 bar
 for s in segments:
     m=MOOD.get(s["id"])
     if runs and runs[-1][0]==m and m is not None: runs[-1][2]=s["start"]+s["dur"]
     else: runs.append([m,s["start"],s["start"]+s["dur"]])
+cnt={}; head={}
 for m,a0,a1 in runs:
     if m is None: continue
-    if m not in bgcache: x=dec(BG+m+".wav"); bgcache[m]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.05
-    x=bgcache[m]; n=int((a1-a0)*SR); rep=np.tile(x,int(np.ceil(n/len(x)))+1)[:n].copy()
-    f=int(0.5*SR)
+    k=cnt.get(m,0); cnt[m]=k+1; tr=VAR.get(m,[m])[k%len(VAR.get(m,[m]))]
+    if tr not in bgcache: x=dec(BG2+tr+".wav"); bgcache[tr]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.085
+    x=bgcache[tr]; n=int((a1-a0)*SR); p0=head.get(tr,int(SKIP[tr]*SR))
+    rep=np.tile(x,int(np.ceil((n+p0)/len(x)))+1)[p0:p0+n].copy(); head[tr]=(p0+n)%len(x)
+    f=int(0.6*SR)
     if n>2*f: rep[:f]*=np.linspace(0,1,f); rep[-f:]*=np.linspace(1,0,f)
     s=int(a0*SR); music[s:s+n]+=rep
 music=music[:N]
 sp=np.repeat(speaking,hop)[:N]; sp=np.concatenate([sp,np.zeros(max(0,N-len(sp)))])
-duck=np.clip(fastlp(sp.astype(np.float32),int(0.25*SR))*1.5,0,1); music*=(1-0.65*duck)
+duck=np.clip(fastlp(sp.astype(np.float32),int(0.25*SR))*1.5,0,1); music*=(1-0.55*duck)
 mix=voice+music+fx*0.8; mix=mix/np.max(np.abs(mix))*0.89
 with wave.open(OUT+"mix.wav","wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix,-1,1)*32767).astype(np.int16).tobytes())
