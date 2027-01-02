@@ -54,29 +54,44 @@ def ding(v=1.):
     d = 1.0; tt = t_(d); return norm(sum(np.sin(2 * np.pi * f * tt) * a for f, a in [(1320, 1), (2640, .4), (3960, .15)]) * env_exp(d, .25), .3 * v)
 def cash(v=1.):
     out = np.zeros(int(SR * 1.2)); c = ding(1.2); out[:len(c)] += c
-    for k in range(6): x = bp(noise(.06), 3000, 9000) * env_exp(.06, .01); s0 = int((.05 + k * .05) * SR); out[s0:s0 + len(x)] += x * .3
+    tw = twinkle(1); out[:len(tw)] += tw[:len(out)]
+    return out
+def slide(f0, f1, d, v=1.):
+    tt = t_(d); f = f0 * (f1 / f0) ** (tt / d)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * np.clip(tt / d, 0, 1)) ** 1.5; return (x * .16 * v).astype(np.float32)
+def soft(v=1.):   # gentle airy cut swoosh: low sine glide, no noise
+    return slide(260, 520, .22, .8 * v)
+def twinkle(v=1.):
+    out = np.zeros(int(SR * 1.0))
+    for k, f in enumerate([2093, 2637, 3136, 4186]): tt = t_(.4); x = np.sin(2 * np.pi * f * tt) * env_exp(.4, .1) * .12; s0 = int(k * .06 * SR); out[s0:s0 + len(x)] += x
     return out
 def squeak(v=1.): return blip(900, 1600, .18, v) + 0
+def thumpc(v=1.):   # cardboard thud: low sine + soft low-passed knock, no hiss
+    d = .2; tt = t_(d); x = np.sin(2 * np.pi * (120 * np.exp(-tt * 14) + 60) * tt) * env_exp(d, .05)
+    k = lp(noise(d), 600) * env_exp(d, .015); return norm(x + k * .6, .6 * v)
+def tap(v=1.):
+    d = .06; tt = t_(d); return norm(np.sin(2 * np.pi * 700 * tt) * env_exp(d, .01), .18 * v)
 FX = buf()
 for e in EV:
     t, ty, v = e['t'], e['type'], e.get('v', 1)
     pan = float(rng.uniform(-.3, .3))
     if ty == 'thump': add(FX, thumpc(v), t, 1, pan)
     elif ty == 'boing': add(FX, boing(1.4), t, 1, 0)
-    elif ty == 'flip': add(FX, swish(.35, 1.6), t, 1, 0)
+    elif ty == 'flip': add(FX, slide(400, 1200, .35, 1), t, 1, 0)
     elif ty == 'ding': add(FX, ding(.8), t, 1, 0)
-    elif ty in ('whoosh', 'whip'): add(FX, swish(.3, 2.2), t - .1, 1, 0)
+    elif ty == 'whoosh': add(FX, slide(300, 700, .3, 1), t - .05, 1, 0)
+    elif ty == 'whip': add(FX, slide(900, 350, .18, 1), t, 1, 0)
     elif ty == 'pop': add(FX, blip(500, 1100, .09, 1), t, 1, pan)
     elif ty == 'cash': add(FX, cash(1), t, 1, 0)
     elif ty == 'squeak': add(FX, squeak(.8), t, 1, 0); add(FX, squeak(.6), t + .18, 1, 0)
     elif ty == 'yelp': add(FX, blip(700, 1500, .25, .7), t, 1, 0)
     elif ty == 'step': add(FX, tap(1.2), t, 1, -.3)
-    elif ty == 'swish': add(FX, swish(.22, 1.2), t - .11, 1, 0)
+    elif ty == 'swish': add(FX, soft(1), t - .06, 1, 0)
 
 # score (original): theremin-like lead over analog bass + square arpeggio, A minor, 118 bpm; dead air before "Gini aje."
 MU = buf(); beat = 60 / 118
 def sq(f, d, v):
-    tt = t_(d); x = np.sign(np.sin(2 * np.pi * f * tt)) * env_exp(d, d / 2.5); return lp(x, 3000) * .05 * v
+    tt = t_(d); x = (np.sin(2 * np.pi * f * tt) + .2 * np.sin(6 * np.pi * f * tt)) * env_exp(d, d / 2.5); return x * .045 * v
 def bass(f, d, v):
     tt = t_(d); x = (np.sin(2 * np.pi * f * tt) + .35 * np.sin(4 * np.pi * f * tt) + .15 * np.sin(6 * np.pi * f * tt)) * np.minimum(1, tt * 60) * env_exp(d, d * .8); return x * .14 * v
 def ther(f, d, v):
@@ -100,7 +115,7 @@ for b in range(int(DUR / bar) + 1):
 duck = 1 - .6 * np.clip(vo_env / (vo_env.max() * .25), 0, 1)
 MU *= duck[:, None]
 
-tone = lp(noise(DUR + 1), 400) * .006
+tone = lp(noise(DUR + 1), 250) * .003
 ROOM = buf(); add(ROOM, tone.astype(np.float32), 0, 1)
 out = VO * 1.0 + FX * .85 + MU * .6 + ROOM
 out[:, 0] = limit(out[:, 0], .95); out[:, 1] = limit(out[:, 1], .95)
