@@ -165,7 +165,7 @@ cnt={}; head={}
 for m,a0,a1 in runs:
     if m is None: continue
     k=cnt.get(m,0); cnt[m]=k+1; tr=VAR.get(m,[m])[k%len(VAR.get(m,[m]))]
-    if tr not in bgcache: x=dec(BG2+tr+".wav"); bgcache[tr]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.085
+    if tr not in bgcache: x=dec(BG2+tr+".wav"); bgcache[tr]=x/max(1e-6,np.sqrt(np.mean(x**2)))*0.045
     x=bgcache[tr]; n=int((a1-a0)*SR); p0=head.get(tr,int(SKIP[tr]*SR))
     rep=np.tile(x,int(np.ceil((n+p0)/len(x)))+1)[p0:p0+n].copy(); head[tr]=(p0+n)%len(x)
     f=int(0.6*SR)
@@ -173,7 +173,7 @@ for m,a0,a1 in runs:
     s=int(a0*SR); music[s:s+n]+=rep
 music=music[:N]
 sp=np.repeat(speaking,hop)[:N]; sp=np.concatenate([sp,np.zeros(max(0,N-len(sp)))])
-duck=np.clip(fastlp(sp.astype(np.float32),int(0.25*SR))*1.5,0,1); music*=(1-0.55*duck)
+duck=np.clip(fastlp(sp.astype(np.float32),int(0.25*SR))*1.5,0,1); music*=(1-0.7*duck)
 mix=voice+music+fx*0.8; mix=mix/np.max(np.abs(mix))*0.89
 with wave.open(OUT+"mix.wav","wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix,-1,1)*32767).astype(np.int16).tobytes())
