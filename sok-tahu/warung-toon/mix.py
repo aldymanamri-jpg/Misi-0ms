@@ -123,6 +123,7 @@ MU *= duck[:, None]
 
 tone = lp(noise(DUR + 1), 250) * .003
 ROOM = buf(); add(ROOM, tone.astype(np.float32), 0, 1)
+sf.write(os.path.join(HERE, 'out/bed.wav'), (MU[:, 0] * .6 / .62).astype(np.float32), SR)
 out = VO * 1.0 + FX * .85 + MU * .6 + ROOM
 out[:, 0] = limit(out[:, 0], .95); out[:, 1] = limit(out[:, 1], .95)
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
