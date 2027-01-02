@@ -159,7 +159,7 @@ export function box(x, y, a = 0, s = 1) {
   pop();
 }
 // the warung: tent, gerobak and the sign (flip 0..1 turns the board; side 0 = GORENGAN, 1 = SEBLAK)
-export function warung(x, y, { flip = 0, t = 0 } = {}) {
+export function warung(x, y, { flip = 0, t = 0, spin = 0, sway = 0 } = {}) {
   push(); translate(x, y);
   // poles
   for (const px of [-300, 300]) shape(rr(px - 10, -560, 20, 560, 8), { fill: '#8c8f96', lw: 6 });
@@ -173,13 +173,13 @@ export function warung(x, y, { flip = 0, t = 0 } = {}) {
   const scal = []; for (let i = 8; i >= 0; i--) { const xx = -350 + i * 87.5; scal.push([xx, -500]); if (i > 0) scal.push([xx - 43.75, -470]); }
   shape([...can, ...scal.slice(1)], { fill: '#e8502e', lw: 7, shade: () => { for (let i = 0; i < 8; i += 2) fillOnly([[-300 + i * 75, -620], [-300 + (i + 1) * 75, -620], [-350 + (i + 1) * 87.5, -460], [-350 + i * 87.5, -460]], '#f6c34a', { boil: .3 }); } });
   // sign: flip = x-scale through zero
-  push(); translate(0, -690);
-  const c = Math.cos(flip * Math.PI), side = flip > .5;
+  push(); translate(0, -610); rotate(sway); translate(0, -80);
+  if (spin > .05) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) stroke(arc(0, 0, 290 + k * 26, 80 + k * 14, sx > 0 ? -.5 : Math.PI - .5, sx > 0 ? .5 : Math.PI + .5, 14), 6, { alpha: clamp(spin, 0, 1) * (1 - k * .25) });
+  const c = Math.cos(flip * Math.PI), side = Math.floor(flip + .5) % 2 === 1;
   scale(Math.max(.02, Math.abs(c)), 1);
   shape(rr(-250, -60, 500, 120, 16), { fill: side ? '#d8321f' : '#f6c34a', lw: 8 });
   if (Math.abs(c) > .25) text(side ? 'SEBLAK BANG JALI' : 'GORENGAN', 0, 4, { font: `400 ${side ? 54 : 70}px "Titan One"`, fill: side ? '#fff6e0' : '#7a3e12', outlineW: side ? 9 : 0 });
   pop();
-  for (const px of [-160, 160]) stroke([[px, -630], [px, -610]], 6);
   pop();
 }
 export function table(x, y, t = 0) {
@@ -189,5 +189,34 @@ export function table(x, y, t = 0) {
   shape(rr(-140, -270, 130, 100, 8), { fill: '#d9dde2', lw: 6, shade: () => fillOnly(rect(-50, -280, 50, 120), '#b8bec6', { boil: .3 }) });
   for (let k = 0; k < 2; k++) { const ph = (t * .9 + k * .5) % 1, y0 = -290 - ph * 80, x0 = -100 + k * 50; stroke(spline([[x0, y0], [x0 + 12, y0 - 20], [x0 - 8, y0 - 40], [x0 + 10, y0 - 60]], false), 6, { line: `rgba(255,255,255,${.85 * (1 - ph)})` }); }
   bowl(60, -186, .7, t + .3);
+  pop();
+}
+
+// street cat (walk phase ph, face ±1)
+export function cat(x, y, ph, face = 1, s = 1) {
+  push(); translate(x, y); scale(s * face, s);
+  const lg = i => Math.sin(ph + i * Math.PI) * 14;
+  for (const [lx, i] of [[-40, 0], [-20, 1], [30, 1], [50, 0]]) shape(noodle([lx, -40], [lx + lg(i), 0], 0, 14, 12), { fill: '#e89a3c', lw: 5 });
+  stroke(spline([[-60, -60], [-96, -90 + Math.sin(ph * .5) * 10], [-90, -140], [-70, -150]], false), 12, { line: INK });
+  stroke(spline([[-60, -60], [-96, -90 + Math.sin(ph * .5) * 10], [-90, -140], [-70, -150]], false), 6, { line: '#e89a3c' });
+  shape(ell(0, -58, 66, 30, 20), { fill: '#e89a3c', lw: 6, shade: () => { for (let k = 0; k < 3; k++) fillOnly(rect(-30 + k * 22, -92, 9, 30), '#b8661e', { boil: .3 }); } });
+  push(); translate(62, -88 + Math.abs(Math.sin(ph)) * -3);
+  shape([[-24, -10], [-20, -44], [-2, -22], [14, -24], [24, -46], [30, -8]], { fill: '#e89a3c', lw: 5 });
+  shape(ell(4, 0, 32, 26, 18), { fill: '#e89a3c', lw: 6 });
+  shape(ell(-4, -4, 6, 8, 8), { fill: '#fff', lw: 3 }); shape(ell(16, -4, 6, 8, 8), { fill: '#fff', lw: 3 });
+  shape(ell(-3, -3, 2.5, 4, 6), { fill: INK, lw: 0, stroke: false }); shape(ell(17, -3, 2.5, 4, 6), { fill: INK, lw: 0, stroke: false });
+  shape(ell(7, 8, 4, 3, 6), { fill: '#e06b7a', lw: 2 });
+  pop(); pop();
+}
+// motorbike with rider passing (wheel spin w)
+export function motor(x, y, w, face = 1, s = 1) {
+  push(); translate(x, y); scale(s * face, s);
+  for (const wx of [-90, 90]) { shape(ell(wx, -40, 40, 40, 20), { fill: '#2b2b30', lw: 6 }); shape(ell(wx, -40, 16, 16, 12), { fill: '#c9ced4', lw: 4 }); push(); translate(wx, -40); rotate(w); stroke([[-30, 0], [30, 0]], 4); stroke([[0, -30], [0, 30]], 4); pop(); }
+  shape(spline([[-120, -70], [-40, -110], [60, -100], [120, -80], [100, -50], [-100, -50]]), { fill: '#3a86ff', lw: 6, shade: () => fillOnly(rect(-130, -74, 260, 14), '#1f5fcc', { boil: .3 }) });
+  stroke([[80, -100], [110, -150]], 7); stroke([[96, -150], [126, -150]], 7);
+  shape(noodle([-20, -110], [60, -140], 0, 22, 18), { fill: '#4a4e69', lw: 5 });
+  shape(rr(-50, -210, 70, 100, 24), { fill: '#e63946', lw: 6 });
+  shape(ell(-10, -250, 38, 36, 18), { fill: '#f1c453', lw: 6, shade: () => fillOnly(rect(0, -262, 40, 18), '#264653', { boil: .3 }) });
+  for (let k = 0; k < 3; k++) stroke([[-150 - k * 40, -60 - k * 18], [-210 - k * 50, -60 - k * 18]], 5, { alpha: .6 });
   pop();
 }

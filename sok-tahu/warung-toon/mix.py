@@ -86,6 +86,12 @@ for e in EV:
     elif ty == 'squeak': add(FX, squeak(.8), t, 1, 0); add(FX, squeak(.6), t + .18, 1, 0)
     elif ty == 'yelp': add(FX, blip(700, 1500, .25, .7), t, 1, 0)
     elif ty == 'step': add(FX, tap(1.2), t, 1, -.3)
+    elif ty == 'swirl': add(FX, slide(220, 900, .25, 1.1), t, 1, -.4); add(FX, slide(900, 260, .25, 1.0), t + .22, 1, .4)
+    elif ty == 'gulp': add(FX, blip(420, 180, .16, .9), t, 1, 0); add(FX, blip(380, 160, .12, .6), t + .2, 1, 0)
+    elif ty == 'tring': add(FX, twinkle(1.4), t, 1, 0); add(FX, ding(1.0), t, 1, 0)
+    elif ty == 'motor':
+        d = 2.1; tt = t_(d); f = 70 + 18 * np.sin(tt * 2) - 20 * (tt / d); x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)); x = lp(x, 700) * np.sin(np.pi * tt / d) ** 2 * .05
+        add(FX, x.astype(np.float32), t, 1, 0)
     elif ty == 'swish': add(FX, soft(1), t - .06, 1, 0)
 
 # score (original): theremin-like lead over analog bass + square arpeggio, A minor, 118 bpm; dead air before "Gini aje."
