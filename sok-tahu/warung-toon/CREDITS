@@ -1,0 +1,7 @@
+Warung Bang Jali — contoh gaya Sci-Fi Sitcom Toon · kredit aset
+Tokoh (Bang Jali, "lu"), set warung, kontrak, dan semua gambar: digambar dengan kode (cast.js, main.js).
+Gaya terinspirasi kartun sitkom dewasa era 2010-an; tidak ada tokoh, nama, atau logo dari acara mana pun.
+Maskot tahu: aset milik channel Sok Tahu (img/). Narasi: TTS asli video seblak (s02–s04), milik channel.
+Efek suara & musik: disintesis di mix.py.
+Mesin (MIT): Lemo-Opuscar oleh Lemomo (LemoLab) — toon.js dan face.js disalin dari styles/scifi-toon/demo.
+Font (SIL OFL 1.1, Google Fonts): Baloo 2, Titan One.
