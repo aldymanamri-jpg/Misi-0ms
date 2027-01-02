@@ -247,6 +247,96 @@ def build(picks, number, work, out):
     return sfx_at
 
 
+TEASER = 1.3  # seconds of the payoff shown first, so the first second already makes people stay
+
+
+def teaser_at(info):
+    """Source time where the teaser starts: just before the last success/money moment, else the last event,
+    else 3 s before the end of the last part."""
+    evs = sorted(info["events"], key=lambda e: e["t"])
+    pay = [e["t"] for e in evs if e["type"] in ("success", "money")] or [e["t"] for e in evs]
+    return round(pay[-1] - 0.6, 2) if pay else info["parts"][-1][1] - 3.0
+
+
+def build_one(vid, info, number, work, out):
+    """Single-challenge Short (~30-40 s): 1.3 s teaser of the payoff, whoosh, then the challenge and result.
+    Hook on top for 10 s, NO!/YES! pops, punch-in zoom on the climax, SFX and a backsound."""
+    src = work / f"{vid}.mp4"
+    tz = max(0.0, teaser_at(info))
+    teaser = work / "t0.mp4"
+    ff("-ss", f"{tz:.2f}", "-t", f"{TEASER}", "-i", str(src), "-vf", VF, "-af", "aresample=44100", *ENC, str(teaser))
+    parts, t_part, moments, sfx_at, fail_n = [], 0.0, [], [], 0
+    for j, (s, e) in enumerate(info["parts"]):
+        pf = work / f"p1_{j}.mp4"
+        ff("-ss", f"{s:.2f}", "-to", f"{e:.2f}", "-i", str(src), "-vf", VF, "-af", "aresample=44100", *ENC, str(pf))
+        for ev in info["events"]:
+            if s <= ev["t"] < e:
+                names = SFX_FOR[ev["type"]]
+                name = names[fail_n % len(names)] if ev["type"] == "fail" else names[0]
+                fail_n += ev["type"] == "fail"
+                at = t_part + ev["t"] - s
+                sfx_at.append((name, at))
+                moments.append((at, "climax" if ev.get("guess") else ev["type"]))
+                if ev["type"] in ("success", "money"):
+                    sfx_at.append(("airhorn", at + 1.8))
+        parts.append(pf)
+        t_part += duration(pf)
+    lst = work / "l1.txt"
+    lst.write_text("".join(f"file '{p}'\n" for p in parts))
+    raw = work / "raw1.mp4"
+    ff("-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(raw))
+    items = []
+    climax = [t for t, k in moments if k in ("success", "money", "climax")] or [t for t, _ in moments]
+    if climax:
+        a = max(0.0, climax[-1] - 0.4)
+        z = f"if(between(it,{a:.2f},{a + ZOOM_LEN:.2f}),1+{ZOOM - 1}*min(1,(it-{a:.2f})/0.15),1)"
+        items.append(f"zoompan=z='{z}':d=1:s=1080x1920:fps=30:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'")
+    for t, k in moments:
+        if k in POP:
+            word, color = POP[k]
+            items.append(drawtext(word, 230, color, 12, "white", "(w-text_w)/2", 760,
+                                  f":enable='between(t,{t:.2f},{t + POP_LEN:.2f})'"))
+    items += textlines(work, "c1", info["challenge"] or "TANTANGAN LOGIKA", 72, 170, extra=":enable='lt(t,10)'")
+    main = work / "seg1.mp4"
+    ff("-i", str(raw), "-vf", ",".join(items), *ENC, str(main))
+    # teaser with a "tunggu endingnya" tag, then the challenge
+    tag = work / "tag.txt"
+    tag.write_text("TUNGGU ENDINGNYA!")
+    tseg = work / "seg0.mp4"
+    ff("-i", str(teaser), "-vf", f"drawtext=fontfile={FONT}:textfile='{tag}':fontsize=84:fontcolor=0xFFD400:borderw=8"
+       ":bordercolor=black:x=(w-text_w)/2:y=230", *ENC, str(tseg))
+    t0 = duration(tseg)
+    sfx_at = [(n, a + t0) for n, a in sfx_at] + [("whoosh", max(0.0, t0 - WHOOSH / 2))]
+    ff("-f", "lavfi", "-i", f"anoisesrc=d={WHOOSH}:c=pink:a=0.6,highpass=f=800,lowpass=f=6000,"
+       f"afade=t=in:d=0.15,afade=t=out:st=0.15:d=0.2,aformat=channel_layouts=stereo", str(work / "whoosh.wav"))
+    allt = work / "all.txt"
+    allt.write_text(f"file '{tseg}'\nfile '{main}'\n")
+    joined = work / "joined.mp4"
+    ff("-f", "concat", "-safe", "0", "-i", str(allt), "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5",
+       "-c:a", "aac", "-b:a", "160k", "-ar", "44100", str(joined))
+    inputs, fc, mix = [], "[0:a]asplit[prog][key];", "[prog]"
+    for k, (name, at) in enumerate(sfx_at, 1):
+        ms = int(at * 1000)
+        inputs += ["-i", str(work / "whoosh.wav" if name == "whoosh" else SFX / f"{name}.mp3")]
+        fc += f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,volume={SFX_VOL.get(name, 1.0)},adelay={ms}|{ms}[s{k}];"
+        mix += f"[s{k}]"
+    from music import IDEALIS_ROTATION, bed, fetch
+    track = fetch(IDEALIS_ROTATION[number % len(IDEALIS_ROTATION)], work)
+    n_in = len(sfx_at) + 1
+    if track:
+        inputs += ["-i", str(track)]
+        fc += bed(len(sfx_at) + 1, duration(joined), "[key]", "mus") + ";"
+        mix += "[mus]"
+        n_in += 1
+    else:
+        fc += "[key]anullsink;"
+    fc += f"{mix}amix=inputs={n_in}:normalize=0:duration=first,alimiter=limit=0.9[a]"
+    ff("-i", str(joined), *inputs, "-filter_complex", fc, "-map", "0:v", "-map", "[a]",
+       "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p",
+       "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out))
+    return sfx_at
+
+
 def youtube_title(infos, number):
     """Emotional title like the channel's past hits ("Idealis Kalah..."), from the outcomes Gemini saw.
     A guessed outcome (Gemini down) makes no claim. Ends with "Idealis #N", which channel.py reads back."""
@@ -257,7 +347,7 @@ def youtube_title(infos, number):
     elif lost:
         lead = f"Idealis Kalah {lost}x! 😭" if lost > 1 else "Idealis Kalah! 😭"
     elif len(known) == len(infos) and all(any(e["type"] == "fail" for e in i["events"]) for i in known):
-        lead = "Semua Gagal! Idealis Menang Telak 😎"
+        lead = "Gagal! Idealis Menang 😎" if len(infos) == 1 else "Semua Gagal! Idealis Menang Telak 😎"
     else:
         lead = "Kamu Bisa Jawab? 🤔"
     tail = f" | Tantangan Logika Idealis #{number} 🤯"
@@ -283,10 +373,10 @@ def main():
     used |= ch_used
     number = max(number, ch_last) + 1
     vids = [v for v in list_videos() if v[0] not in used and 30 <= v[2] <= 180]
-    if len(vids) < 3:
-        sys.exit(f"Only {len(vids)} unused TikTok videos left; nothing uploaded.")
-    top3 = sorted(vids, key=lambda v: -v[1])[:3]
-    order = sorted(top3, key=lambda v: v[1])  # least viewed first -> #3, most viewed last -> #1
+    if not vids:
+        sys.exit("No unused TikTok videos left; nothing uploaded.")
+    # One challenge per Short (shorter Shorts are watched to the end more often; the 3-in-1 lost viewers)
+    order = sorted(vids, key=lambda v: -v[1])[:1]
     work = pathlib.Path(tempfile.mkdtemp(prefix="daily_"))
     picks = []
     for vid, views, _, ttl in order:
@@ -298,13 +388,12 @@ def main():
         picks.append((vid, info))
     out = REPO / "output" / f"idealis-{number}.mp4"
     out.parent.mkdir(exist_ok=True)
-    sfx_at = build(picks, number, work, out)
+    sfx_at = build_one(picks[0][0], picks[0][1], number, work, out)
     print("SFX:", sfx_at)
     print(f"Built {out} ({out.stat().st_size / 1e6:.1f} MB, {duration(out):.1f} s)")
     yt_title = youtube_title([info for _, info in picks], number)
-    labels = "\n".join(f"{3 - i}. {info['challenge'].capitalize() or info['label'] or 'Tantangan seru'}"
-                       for i, (_, info) in enumerate(picks))
-    desc = (f"3 tantangan logika dari Idealis92:\n{labels}\n\nKamu bisa jawab yang mana? Tulis di komentar! "
+    challenge = picks[0][1]["challenge"].capitalize() or "Tantangan logika seru"
+    desc = (f"Tantangan logika dari Idealis92: {challenge}\n\nKamu bisa jawab? Tulis caranya di komentar! "
             "#pikirkansecaralogika #masterlogika #idealis92 #shorts\n\n"
             "Sumber video TikTok @idealis92: " + " ".join(vid for vid, _ in picks))
     if dry:
