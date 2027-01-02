@@ -1,0 +1,14 @@
+Warung Bang Jali — contoh gaya Paper Pop-up Book · kredit aset
+================================================================
+Tokoh (Bang Jali, "lu"), set pop-up, halaman, papan, dan kartu digambar dengan kode (art.js, main.js).
+Maskot tahu: aset milik channel Sok Tahu (img/).
+Suara narasi: rekaman TTS asli video seblak (long-cebokseblak/audio s02–s04), milik channel.
+Efek suara kertas & kotak musik: disintesis di mix.py (tanpa sampel luar).
+
+Mesin (kode, MIT): Lemo-Opuscar oleh Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar
+  lib.js, paper.js, cutmesh.js, book.js, post.js disalin dari styles/paper-popup/demo (MIT).
+3D — Poly Haven (polyhaven.com), CC0:
+  HDRI "Lythwood Lounge" (lythwood_lounge_2k.hdr)          https://polyhaven.com/a/lythwood_lounge
+  Tekstur "American Walnut Veneer"                          https://polyhaven.com/a/american_walnut_veneer
+  Model "Desk Lamp Arm 01"                                  https://polyhaven.com/a/desk_lamp_arm_01
+Font (SIL OFL 1.1, Google Fonts): Fredoka, Lilita One.
