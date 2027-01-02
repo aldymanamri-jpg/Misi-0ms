@@ -56,6 +56,20 @@ function JALI(T, o = {}) {
   P.bob = -Math.abs(Math.sin(q12(T) * 7)) * 8 * (mJ(T) > 0);
   Object.assign(P, o); if (!o.closed && blinkAt(T, .4)) P.blink = true; return P;
 }
+// eating: the hand swings between the bowl and the mouth; at the mouth the spoon's bowl sits right in the open mouth
+function EAT(T, { rate = 1.1, hold = null, sm = .6, tilt = 0, s = 1 } = {}) {
+  const c = hold ?? ss(clamp(Math.sin(T * TAU * rate) * .9 + .5, 0, 1));
+  const ca = Math.cos(tilt), sa = Math.sin(tilt), mx = 4 + 36 * ca - 60 * sa, my = -372 + 36 * sa + 60 * ca;   // mouth in body coords
+  const hx = lerp(170, 118, c), hy = lerp(-130, -232, c);
+  return {
+    headTilt: tilt, armF: { h: [hx - 54, hy + 262], bend: 24 },
+    item: (x, y) => {
+      if (c > .55) { const a = Math.atan2(my - y, mx - x), d = Math.hypot(mx - x, my - y); spoon(x, y, a, d / 104); }
+      else spoon(x, y, -.9, .85);
+    },
+    mouth: { o: c > .55 ? .55 : .12, sm: c > .55 ? .2 : sm, w: c > .55 ? .8 : 1 },
+  };
+}
 const TAHU = (T, x, y, size, e, rot = 0, o) => tahuAt(x, Math.min(y, 930 - size * .5), size, e, Math.min(3, mN(q12(T))), T, rot, o);
 function luHead(x, s = 1) { return [x + 4 * s, -372 * s]; }
 
@@ -109,7 +123,7 @@ function hook(T) {
     if (k === 1) shape(ell(960, 140, 100, 100, 24), { fill: '#fff3b0', lw: 7 });
     if (k === 2) { shape(ell(1600, 200, 80, 80, 24), { fill: '#fff3b0', lw: 7 }); fillOnly(ell(1640, 180, 70, 70, 24), '#3a3a6b', { boil: .3 }); }
     cam(0, -330, 1.55); const ph = Math.sin(T * 9);
-    lu(LU(T, { x: -40, face: 1, mouth: { o: .45 + ph * .2, sm: .8 }, eyeS: 1.05, lid: .1, brow: { inner: -.2, up: .3 }, armF: { h: [70 + ph * 10, -40 + ph * 40], bend: 20 }, item: (x, y, a) => spoon(x, y, a - 1.8, .9), look: [.5, -.2] }));
+    lu(LU(T, { x: -40, face: 1, eyeS: 1.05, lid: .1, brow: { inner: -.2, up: .3 }, look: [.5, -.2], ...EAT(T, { rate: 1.6, sm: .9 }) }));
     bowl(160, -200, 1.4, T);
     label(['PAGI', 'SIANG', 'MALEM'][k], 960, 150, 110, '#fff', pk(T, [pagi, siang, malem][k]), { outline: 14 });
     label('SEBLAK', 1500, 860, 120, '#d8321f', pk(T, A(sid, 'seblak.')), { outline: 14, rot: -.06 });
@@ -119,7 +133,7 @@ function hook(T) {
     bg(['#ff8c42', '#ffa552', '#ffc078']);
     reset(); push(); translate(380, 480); calendar(0, 0, 1.1, 50, T); pop();
     cam(0, -370, 2.6, 0, T);
-    lu(LU(T, { x: 0, mouth: { o: .7 + Math.sin(T * 12) * .2, sm: .5 }, eyeS: 1.15, brow: { up: .4, inner: 0 }, armF: { h: [80, -10], bend: 30 }, item: (x, y, a) => spoon(x, y, a - 2.2, .9) }));
+    lu(LU(T, { x: 0, eyeS: 1.15, brow: { up: .4, inner: 0 }, ...EAT(T, { rate: 1.8, sm: .5 }) }));
     arrowS(1250, 160, 1120, 470, '#ffd166', ss(seg(T, A(sid, 'masuk'), A(sid, 'masuk') + .35)));
     pill('MASUK DARI ATAS', 1350, 130, 48, '#fff', INK, pk(T, A(sid, 'masuk')));
     return;
@@ -167,7 +181,7 @@ function h3(T) {
   if (T < kep - .08) {
     cam(-40, -400, 1.5); room(T); calendar(-900, -760, .9, 3, T);
     table(230, 0, T);
-    lu(LU(T, { x: -120, mouth: { o: 0, sm: 1, skew: .4 }, lid: .45, brow: { inner: -.5, up: .2 }, headTilt: -.06, armF: { h: [60, -30], bend: 20 }, item: (x, y, a) => spoon(x, y, a - 1.9, .9) }));
+    lu(LU(T, { x: -120, lid: .45, brow: { inner: -.5, up: .2 }, ...EAT(T, { rate: .9, sm: 1, tilt: -.06 }) }));
     const bk = pk(T, A(sid, 'jenius.'), .3, 2.5);
     if (bk > 0) { const [hx] = luHead(-120); cam(-40, -400, 1.5); push(); translate(hx + 20, -560); scale(bk); shape(spline([[-40, -60], [0, -100], [40, -60], [30, -10], [-30, -10]]), { fill: '#ffd166', lw: 6 }); shape(rr(-24, -12, 48, 30, 6), { fill: '#adb5bd', lw: 5 }); for (let i = 0; i < 6; i++) { const a = -2.6 + i * .42; stroke([[Math.cos(a) * 90, -50 + Math.sin(a) * 90], [Math.cos(a) * 120, -50 + Math.sin(a) * 120]], 6); } pop(); }
     TAHU(T, 1700, 830, 300, 'smug');
@@ -572,7 +586,7 @@ function h70(T) {
   if (T < ini - .08) {
     const [hx, hy] = luHead(0); cam(hx, hy + 40, 2.5, 0, T); room(T);
     const bored = T > level;
-    lu(LU(T, { x: 0, lid: bored ? .55 : .2, brow: bored ? { inner: -.1, up: 0 } : { inner: -.5, up: .3 }, mouth: { o: 0, sm: bored ? -.1 : .1, w: .8 }, look: bored ? [0, .3] : [.6, 0], armF: { h: [60, -30], bend: 20 }, item: (x, y, a) => spoon(x, y, a - 1.9, .9) }));
+    lu(LU(T, { x: 0, lid: bored ? .55 : .2, brow: bored ? { inner: -.1, up: 0 } : { inner: -.5, up: .3 }, look: bored ? [0, .3] : [.6, 0], ...EAT(T, { rate: .7, hold: bored ? null : 1, sm: bored ? -.1 : .1 }) }));
     if (bored) { reset(); shape(rr(1380, 240, 80, 600, 30), { fill: '#fff', lw: 7 }); fillOnly(rr(1386, 540, 68, 294, 26), '#fb5607'); label('LV 5', 1420, 190, 70, '#fff', 1, { outline: 10 }); label('biasa aje', 1420, 920, 60, '#fff', pk(T, A(sid, 'biasa')), { outline: 10, font: 'Baloo 2', weight: 800 }); }
     else label('...ANEH', 1500, 220, 90, '#fff', pk(T, A(sid, 'aneh.')), { outline: 12 });
     return;
@@ -693,7 +707,7 @@ function keranReveal(T) {
 // ---- s20 the fix (FAKTA) ----
 function h100(T) {
   const sid = 's20', tapi = A(sid, 'Tapi'), dan = A(sid, 'Dan'), begitu = A(sid, 'Begitu'), irit = A(sid, 'Iritasi'), kalau = A(sid, 'Kalau', 1);
-  if (T < tapi - .08) { cam(-40, -400, 1.5); room(T); calendar(-900, -760, .9, 86 + Math.floor(seg(T, S0(sid), tapi) * 14), T); table(230, 0, T); lu(LU(T, { x: -120, lid: .2, mouth: { o: .1, sm: .6 }, armF: { h: [60, -30], bend: 20 }, item: (x, y, a) => spoon(x, y, a - 1.9, .9) })); TAHU(T, 1700, 830, 300, 'happy'); return; }
+  if (T < tapi - .08) { cam(-40, -400, 1.5); room(T); calendar(-900, -760, .9, 86 + Math.floor(seg(T, S0(sid), tapi) * 14), T); table(230, 0, T); lu(LU(T, { x: -120, lid: .2, ...EAT(T, { rate: .8, sm: .6 }) })); TAHU(T, 1700, 830, 300, 'happy'); return; }
   if (T < dan - .08) {
     bg(['#22c55e', '#4ad07a', '#72db97']); sunburst(T, 760, 620, 'rgba(255,255,255,.15)');
     reset(); push(); translate(760, 700); scale(3.2); shape(spline([[-66, -10], [66, -10], [50, 40], [0, 52], [-50, 40]]), { fill: '#f4f4f4', lw: 3 }); shape(ell(0, -10, 66, 16, 26), { fill: '#f4a261', lw: 3 }); pop();
